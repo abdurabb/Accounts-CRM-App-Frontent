@@ -136,6 +136,7 @@ function ItemIcon({ name }: { name?: MenuIcon }) {
 
 function iconPath(name?: MenuIcon) {
   switch (name) {
+    case 'partners':
     case 'people':
       return (
         <>
@@ -145,6 +146,7 @@ function iconPath(name?: MenuIcon) {
           <path d="M16 14c1.7.2 3 1.3 3.6 3" />
         </>
       )
+    case 'cash':
     case 'currency':
       return (
         <>
@@ -160,6 +162,8 @@ function iconPath(name?: MenuIcon) {
           <path d="M6.5 18.5c.7-2.6 2.8-4 5.5-4s4.8 1.4 5.5 4" />
         </>
       )
+    case 'journal':
+    case 'po':
     case 'user-log':
       return (
         <>
@@ -212,6 +216,217 @@ function iconPath(name?: MenuIcon) {
         <>
           <path d="M6.5 10h11l-1.2 8.5H7.7L6.5 10z" />
           <path d="M9 10c0-2 1.3-3.5 3-3.5S15 8 15 10" />
+        </>
+      )
+    case 'bank':
+      return (
+        <>
+          <path d="M12 3.5 3.5 8h17L12 3.5z" />
+          <path d="M5.5 10v7M9.5 10v7M14.5 10v7M18.5 10v7M4 18.5h16" />
+        </>
+      )
+    case 'voucher-delete':
+      return (
+        <>
+          <rect x="6" y="3.5" width="12" height="17" rx="2" />
+          <path d="m9.5 10 5 5M14.5 10l-5 5" />
+        </>
+      )
+    case 'journal-edit':
+    case 'list-pencil':
+      return (
+        <>
+          <path d="M5 7h8M5 12h8M5 17h5" />
+          <path d="m15 15 4.5-4.5 1.5 1.5L16.5 16.5 15 17z" />
+        </>
+      )
+    case 'wallet':
+      return (
+        <>
+          <rect x="3.5" y="7" width="17" height="11" rx="2" />
+          <path d="M3.5 11h17" />
+          <circle cx="16" cy="14.2" r="0.8" fill="currentColor" stroke="none" />
+        </>
+      )
+    case 'receipt':
+      return (
+        <>
+          <path d="M7 3.5h10v17l-2.5-1.6L12 20.5l-2.5-1.6L7 20.5z" />
+          <path d="M9.5 8h5M9.5 11.5h5" />
+        </>
+      )
+    case 'recurring':
+    case 'purchase-return':
+      return (
+        <>
+          <path d="M7.5 8.5A5 5 0 0 1 16 7" />
+          <path d="M16 4.5V7.5h-3" />
+          <path d="M16.5 15.5A5 5 0 0 1 8 17" />
+          <path d="M8 19.5V16.5h3" />
+        </>
+      )
+    case 'pdc-issued':
+      return (
+        <>
+          <rect x="3" y="6.5" width="18" height="11" rx="2" />
+          <path d="M3 10.5h18M7 14h4" />
+        </>
+      )
+    case 'pdc-received':
+      return (
+        <>
+          <rect x="3" y="7" width="12" height="10" rx="1.5" />
+          <path d="M15 12h5.5M18 9.5 20.5 12 18 14.5" />
+        </>
+      )
+    case 'pdc-report':
+    case 'analysis':
+      return (
+        <>
+          <path d="M4 19V5M4 19h16" />
+          <path d="M8 15v-3M12 15V8M16 15v-5" />
+        </>
+      )
+    case 'statement':
+      return (
+        <>
+          <rect x="7" y="4" width="11" height="14" rx="1.5" />
+          <path d="M5 7.5V19a1.5 1.5 0 0 0 1.5 1.5H15" />
+        </>
+      )
+    case 'po-list':
+      return (
+        <>
+          <path d="M9 7h9M9 12h9M9 17h6" />
+          <path d="M5 7h.01M5 12h.01M5 17h.01" strokeLinecap="round" />
+        </>
+      )
+    case 'po':
+      return (
+        <>
+          <path d="M7 3.5h7l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 7 3.5z" />
+          <path d="M14 3.5V8h4.5M8.5 12h5M8.5 15.5h3" />
+        </>
+      )
+    case 'pencil':
+      return <path d="M14 5.5 18.5 10 9 19.5H4.5V15zM13 6.5l4.5 4.5" />
+    case 'po-info':
+      return (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 11v5M12 8h.01" strokeLinecap="round" />
+        </>
+      )
+    case 'hand-doc':
+      return (
+        <>
+          <path d="M7 11.5V6.5a1.5 1.5 0 0 1 3 0V11" />
+          <path d="M10 10.5V5.5a1.5 1.5 0 0 1 3 0V11" />
+          <path d="M13 10V7a1.5 1.5 0 0 1 3 0v7.5c0 2.5-1.8 4.5-4.5 4.5H10c-2.2 0-3.8-1-4.8-2.6L4 14.2a1.6 1.6 0 0 1 2.6-1.8L7 13.5" />
+        </>
+      )
+    case 'calendar':
+      return (
+        <>
+          <rect x="4" y="5.5" width="16" height="14" rx="2" />
+          <path d="M8 3.5v4M16 3.5v4M4 10h16" />
+        </>
+      )
+    case 'box':
+      return (
+        <>
+          <path d="M3.5 8 12 4.5 20.5 8 12 11.5z" />
+          <path d="M3.5 8v8L12 19.5 20.5 16V8M12 11.5V19.5" />
+        </>
+      )
+    case 'transfer-out':
+      return (
+        <>
+          <rect x="3.5" y="6.5" width="11" height="13" rx="1.5" />
+          <path d="M16 9.5h4.5M18 7.2 20.5 9.5 18 11.8" />
+        </>
+      )
+    case 'transfer-in':
+      return (
+        <>
+          <rect x="9.5" y="6.5" width="11" height="13" rx="1.5" />
+          <path d="M8 9.5H3.5M6 7.2 3.5 9.5 6 11.8" />
+        </>
+      )
+    case 'handshake':
+      return (
+        <>
+          <path d="M8 13.2 4.6 10.4a1.5 1.5 0 0 1 0-2.2L8 5.2 12 8.6l4-3.4 3.4 2.6a1.5 1.5 0 0 1 0 2.2L16 13.2" />
+          <path d="m8.4 13.4 2.3 2.2a2 2 0 0 0 2.6 0l2.3-2.2" />
+        </>
+      )
+    case 'doc-pencil':
+      return (
+        <>
+          <path d="M6 4.5h8l3 3V19.5H6z" />
+          <path d="M14 4.5V7.5h3M8.5 11h4M8.5 14h2.5" />
+          <path d="m13.2 16.2 4.2-4.2 1.4 1.4-4.2 4.2h-1.4z" />
+        </>
+      )
+    case 'printer':
+      return (
+        <>
+          <path d="M8 8V4.5h8V8" />
+          <rect x="5" y="8" width="14" height="7" rx="1.5" />
+          <path d="M8 13.5h8V19.5H8z" />
+        </>
+      )
+    case 'scales':
+      return (
+        <>
+          <path d="M12 4.5v13M8 19.5h8M6.5 8h11" />
+          <path d="M6.5 8 4 13h5zM17.5 8 15 13h5z" />
+        </>
+      )
+    case 'pie':
+      return (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 12V4.2M12 12l5.6 5.6" />
+        </>
+      )
+    case 'monitor':
+      return (
+        <>
+          <rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5" />
+          <path d="M8 19.5h8M12 16V19.5M7.5 13V10M11 13V8.5M14.5 13v-2" />
+        </>
+      )
+    case 'bars-up':
+      return (
+        <>
+          <path d="M4 19h16" />
+          <path d="M7 19v-5M12 19V9M17 19V6" />
+          <path d="M6.5 11.5 11 8l3 1.5L18 6" />
+        </>
+      )
+    case 'coins':
+      return (
+        <>
+          <ellipse cx="12" cy="8" rx="6" ry="2.3" />
+          <path d="M6 8v3c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3V8" />
+          <path d="M6 11v3c0 1.3 2.7 2.3 6 2.3s6-1 6-2.3v-3" />
+        </>
+      )
+    case 'bars-down':
+      return (
+        <>
+          <path d="M4 19h16" />
+          <path d="M7 19V7M12 19v-6M17 19v-3" />
+        </>
+      )
+    case 'pie-doc':
+      return (
+        <>
+          <path d="M6 3.5h8l4 4V20.5H6z" />
+          <path d="M14 3.5V7.5h4" />
+          <circle cx="12" cy="14" r="3.2" />
+          <path d="M12 14V10.8M12 14l2.2 1.8" />
         </>
       )
     default:

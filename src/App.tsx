@@ -9,6 +9,7 @@ import EmployeeDetails from './pages/employees/EmployeeDetails'
 import Employees from './pages/employees/Employees'
 import MenuScreen from './pages/MenuScreen'
 import { menuScreenRoles } from './components/navbar/menus'
+
 function App() {
   return (
     <>

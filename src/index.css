@@ -20,6 +20,15 @@
   }
 }
 
+.app-shell,
+.shell-watermark {
+  background-color: #e8f3fc;
+  background-image: url("/currency-watermark.svg?v=3");
+  background-repeat: repeat;
+  background-size: 720px 520px;
+  background-attachment: fixed;
+}
+
 
 /* :root {
   --text: #6b6375;

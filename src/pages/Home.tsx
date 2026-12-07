@@ -1,21 +1,29 @@
 import { Link } from 'react-router-dom'
+import { selectAuth } from '../redux/auth/authSlice'
+import { useAppSelector } from '../redux/hooks'
 
 const Home = () => {
+  const role = useAppSelector(selectAuth).role
+
   return (
     <section>
-      <p className="text-xs font-semibold tracking-[0.18em] text-[#8a7352]">IN PROGRESS</p>
+      <p className="text-xs font-semibold tracking-[0.18em] text-[#3d6290]">IN PROGRESS</p>
       <h1 className="mt-2 text-3xl font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
         Dashboard comes later
       </h1>
       <p className="mt-3 max-w-md text-sm text-[#5e584e]">
-        The books overview is still being built. Open the employee directory for now.
+        {role === 'owner'
+          ? 'The books overview is still being built. Open the employee directory for now.'
+          : 'The books overview is still being built. Open a screen from the menu.'}
       </p>
-      <Link
-        to="/employees"
-        className="mt-6 inline-flex h-11 items-center rounded-xl bg-[#16382c] px-4 text-sm font-semibold text-[#f6f1e6] hover:bg-[#1d4a39]"
-      >
-        Go to employees
-      </Link>
+      {role === 'owner' && (
+        <Link
+          to="/employees"
+          className="mt-6 inline-flex h-11 items-center rounded-xl bg-[#1d6fb5] px-4 text-sm font-semibold text-white hover:bg-[#185f9c]"
+        >
+          Go to employees
+        </Link>
+      )}
     </section>
   )
 }

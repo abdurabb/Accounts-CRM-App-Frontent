@@ -46,7 +46,7 @@ const EmployeeDetails = () => {
     <section>
       <Link
         to="/employees"
-        className="inline-flex h-10 items-center gap-1.5 rounded-xl pr-3 pl-1.5 text-sm font-semibold text-[#16382c] hover:bg-[#ebe4d6]"
+        className="inline-flex h-10 items-center gap-1.5 rounded-xl pr-3 pl-1.5 text-sm font-semibold text-[#1d6fb5] hover:bg-[#e4f0fb]"
       >
         <BackIcon />
         Back
@@ -71,7 +71,7 @@ const EmployeeDetails = () => {
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <button
                 type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#16382c] px-4 text-sm font-semibold text-[#f6f1e6] hover:bg-[#1d4a39]"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1d6fb5] px-4 text-sm font-semibold text-white hover:bg-[#185f9c]"
                 onClick={() => setEditing(true)}
               >
                 <PencilIcon />
@@ -88,7 +88,7 @@ const EmployeeDetails = () => {
             </div>
           </div>
 
-          <dl className="mt-4 grid gap-4 rounded-2xl border border-[#e4ddd0] bg-white p-4 sm:grid-cols-2 sm:p-5">
+          <dl className="mt-4 grid gap-4 rounded-2xl border border-[#d4e4f4] bg-white p-4 sm:grid-cols-2 sm:p-5">
             <Detail label="Email" value={record.email} />
             <Detail label="Department" value={record.department} />
             <Detail label="Date of birth" value={dateInputValue(record.dob)} />
@@ -160,7 +160,7 @@ function TrashIcon() {
 function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return (
     <div className={wide ? 'sm:col-span-2' : undefined}>
-      <dt className="text-xs font-semibold tracking-[0.14em] text-[#8a7352] uppercase">{label}</dt>
+      <dt className="text-xs font-semibold tracking-[0.14em] text-[#3d6290] uppercase">{label}</dt>
       <dd className="mt-1 text-sm break-words text-[#1c1915]">{value}</dd>
     </div>
   )

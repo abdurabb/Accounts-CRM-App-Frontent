@@ -16,8 +16,8 @@ type EmployeeFormProps = {
 }
 
 const fieldClass = (invalid: boolean) =>
-  `mt-2 w-full rounded-xl border bg-white px-3.5 text-base text-[#1c1915] outline-none transition focus:border-[#16382c] focus:ring-4 focus:ring-[#16382c]/10 disabled:opacity-60 ${
-    invalid ? 'border-[#b42318]' : 'border-[#ddd6c8]'
+  `mt-2 w-full rounded-xl border bg-white px-3.5 text-base text-[#1c1915] outline-none transition focus:border-[#1d6fb5] focus:ring-4 focus:ring-[#1d6fb5]/10 disabled:opacity-60 ${
+    invalid ? 'border-[#b42318]' : 'border-[#c9ddf0]'
   }`
 
 const EmployeeForm = ({
@@ -57,7 +57,7 @@ const EmployeeForm = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="employee-form-title"
-        className="my-auto w-full max-w-lg rounded-2xl bg-[#f7f3ea] p-4 shadow-xl sm:p-6"
+        className="my-auto w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl sm:p-6"
       >
         <h2
           id="employee-form-title"
@@ -120,7 +120,7 @@ const EmployeeForm = ({
             <button
               type="button"
               disabled={submitting}
-              className="h-11 rounded-xl px-4 text-sm font-semibold text-[#16382c] hover:bg-[#ebe4d6] disabled:opacity-60"
+              className="h-11 rounded-xl px-4 text-sm font-semibold text-[#1d6fb5] hover:bg-[#e4f0fb] disabled:opacity-60"
               onClick={onClose}
             >
               Cancel
@@ -128,7 +128,7 @@ const EmployeeForm = ({
             <button
               type="submit"
               disabled={submitting}
-              className="h-11 rounded-xl bg-[#16382c] px-4 text-sm font-semibold text-[#f6f1e6] hover:bg-[#1d4a39] disabled:opacity-70"
+              className="h-11 rounded-xl bg-[#1d6fb5] px-4 text-sm font-semibold text-white hover:bg-[#185f9c] disabled:opacity-70"
             >
               {submitting ? 'Saving…' : submitLabel}
             </button>

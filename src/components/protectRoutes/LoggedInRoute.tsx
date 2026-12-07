@@ -4,10 +4,11 @@ import type { UserRole } from '../../types/auth'
 import { useAppSelector } from '../../redux/hooks'
 
 type LoggedInRouteProps = {
-  roles?: UserRole[]
+  roles?: readonly UserRole[]
+  redirectTo?: string
 }
 
-const LoggedInRoute = ({ roles }: LoggedInRouteProps) => {
+const LoggedInRoute = ({ roles, redirectTo = '/' }: LoggedInRouteProps) => {
   const location = useLocation()
   const { accessToken, role } = useAppSelector(selectAuth)
 
@@ -16,7 +17,7 @@ const LoggedInRoute = ({ roles }: LoggedInRouteProps) => {
   }
 
   if (roles && (!role || !roles.includes(role))) {
-    return <Navigate to="/" replace />
+    return <Navigate to={redirectTo} replace />
   }
 
   return <Outlet />

@@ -19,7 +19,7 @@ const ConfirmModal = ({
 }: ConfirmModalProps) => {
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#10211c]/40 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-md rounded-2xl bg-[#f7f3ea] p-5 sm:p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-md rounded-2xl bg-white p-5 sm:p-6">
         <h2 id="confirm-title" className="text-2xl font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
           {title}
         </h2>
@@ -28,7 +28,7 @@ const ConfirmModal = ({
           <button
             type="button"
             disabled={pending}
-            className="h-11 rounded-xl px-4 text-sm font-semibold text-[#16382c] hover:bg-[#ebe4d6] disabled:opacity-60"
+            className="h-11 rounded-xl px-4 text-sm font-semibold text-[#1d6fb5] hover:bg-[#e4f0fb] disabled:opacity-60"
             onClick={onCancel}
           >
             Cancel

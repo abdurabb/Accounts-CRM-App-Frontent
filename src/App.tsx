@@ -7,6 +7,8 @@ import Login from './pages/auth/Login'
 import Home from './pages/Home'
 import EmployeeDetails from './pages/employees/EmployeeDetails'
 import Employees from './pages/employees/Employees'
+import MenuScreen from './pages/MenuScreen'
+import { menuScreenRoles } from './components/navbar/menus'
 function App() {
   return (
     <>
@@ -30,6 +32,9 @@ function App() {
               <Route element={<LoggedInRoute roles={['owner']} />}>
                 <Route path="/employees" element={<Employees />} />
                 <Route path="/employees/:uuid" element={<EmployeeDetails />} />
+              </Route>
+              <Route element={<LoggedInRoute roles={menuScreenRoles} redirectTo="/employees" />}>
+                <Route path="*" element={<MenuScreen />} />
               </Route>
             </Route>
           </Route>

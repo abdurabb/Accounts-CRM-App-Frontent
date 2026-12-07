@@ -9,7 +9,7 @@ const HomeLayout = () => {
 
   return (
     <div
-      className="min-h-svh bg-[#f3efe6] text-[#1c1915]"
+      className="app-shell min-h-svh text-[#1c1915]"
       style={{ fontFamily: '"Manrope", sans-serif' }}
     >
       <NavBar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((open) => !open)} />

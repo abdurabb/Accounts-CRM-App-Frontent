@@ -73,7 +73,7 @@ const Employees = () => {
           <h1 className="text-2xl font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
             Employees
           </h1>
-          {pagination && <p className="text-sm text-[#5e584e]">{pagination.total} people</p>}
+          {pagination && <p className="text-sm text-muted">{pagination.total} people</p>}
         </div>
         <div className="flex min-w-0 items-center gap-2 sm:ml-auto">
           <input
@@ -81,11 +81,11 @@ const Employees = () => {
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search employees"
             aria-label="Search employees"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-[#c9ddf0] bg-white px-3.5 text-base outline-none focus:border-[#1d6fb5] focus:ring-4 focus:ring-[#1d6fb5]/10 sm:w-64 sm:flex-none"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-field bg-surface px-3.5 text-base outline-none focus:border-accent focus:ring-4 focus:ring-accent/10 sm:w-64 sm:flex-none"
           />
           <button
             type="button"
-            className="h-11 shrink-0 rounded-xl bg-[#1d6fb5] px-3.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-[#185f9c] sm:px-4"
+            className="h-11 shrink-0 rounded-xl bg-accent px-3.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-accent-hover sm:px-4"
             onClick={() => setCreating(true)}
           >
             <span className="sm:hidden">Add</span>
@@ -94,16 +94,16 @@ const Employees = () => {
         </div>
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-2xl border border-[#d4e4f4] bg-white">
-        {employees.isPending && <p className="px-5 py-8 text-sm text-[#5e584e]">Loading employees…</p>}
+      <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-surface">
+        {employees.isPending && <p className="px-5 py-8 text-sm text-muted">Loading employees…</p>}
         {employees.isError && (
           <div className="px-5 py-8">
-            <p className="text-sm text-[#b42318]">
+            <p className="text-sm text-danger">
               {apiErrorMessage(employees.error, 'Could not load employees.')}
             </p>
             <button
               type="button"
-              className="mt-3 text-sm font-semibold text-[#1d6fb5]"
+              className="mt-3 text-sm font-semibold text-accent"
               onClick={() => employees.refetch()}
             >
               Try again
@@ -111,13 +111,13 @@ const Employees = () => {
           </div>
         )}
         {employees.isSuccess && rows.length === 0 && (
-          <p className="px-5 py-8 text-sm text-[#5e584e]">No employees match this search.</p>
+          <p className="px-5 py-8 text-sm text-muted">No employees match this search.</p>
         )}
         {rows.length > 0 && (
           <>
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b border-[#d4e4f4] bg-[#e7f2fb] text-xs tracking-[0.12em] text-[#3d6290] uppercase">
+                <thead className="border-b border-line bg-stripe text-xs tracking-[0.12em] text-label uppercase">
                   <tr>
                     <th className="px-4 py-2 font-semibold whitespace-nowrap lg:px-5">Name</th>
                     <th className="px-4 py-2 font-semibold whitespace-nowrap lg:px-5">Email</th>
@@ -130,15 +130,15 @@ const Employees = () => {
                   {rows.map((employee, index) => (
                     <tr
                       key={employee.uuid}
-                      className={`cursor-pointer border-b border-[#dceaf6] last:border-0 hover:bg-[#d7e9f8] ${
-                        index % 2 === 0 ? 'bg-[#e7f2fb]' : 'bg-white'
+                      className={`cursor-pointer border-b border-line-soft last:border-0 hover:bg-hover ${
+                        index % 2 === 0 ? 'bg-stripe' : 'bg-surface'
                       }`}
                       onClick={() => openEmployee(employee.uuid)}
                     >
                       <td className="max-w-[12rem] truncate px-4 py-2 font-semibold lg:px-5">{employee.name}</td>
-                      <td className="max-w-[16rem] truncate px-4 py-2 text-[#5e584e] lg:px-5">{employee.email}</td>
-                      <td className="px-4 py-2 whitespace-nowrap text-[#5e584e] lg:px-5">{employee.department}</td>
-                      <td className="px-4 py-2 whitespace-nowrap text-[#5e584e] lg:px-5">{dateInputValue(employee.dob)}</td>
+                      <td className="max-w-[16rem] truncate px-4 py-2 text-muted lg:px-5">{employee.email}</td>
+                      <td className="px-4 py-2 whitespace-nowrap text-muted lg:px-5">{employee.department}</td>
+                      <td className="px-4 py-2 whitespace-nowrap text-muted lg:px-5">{dateInputValue(employee.dob)}</td>
                       <td className="px-4 py-2 lg:px-5">
                         <RowActions
                           onEdit={() => setEditing(employee)}
@@ -150,20 +150,20 @@ const Employees = () => {
                 </tbody>
               </table>
             </div>
-            <ul className="divide-y divide-[#dceaf6] md:hidden">
+            <ul className="divide-y divide-line-soft md:hidden">
               {rows.map((employee, index) => (
                 <li
                   key={employee.uuid}
-                  className={`cursor-pointer px-4 py-2.5 hover:bg-[#d7e9f8] ${
-                    index % 2 === 0 ? 'bg-[#e7f2fb]' : 'bg-white'
+                  className={`cursor-pointer px-4 py-2.5 hover:bg-hover ${
+                    index % 2 === 0 ? 'bg-stripe' : 'bg-surface'
                   }`}
                   onClick={() => openEmployee(employee.uuid)}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{employee.name}</p>
-                      <p className="mt-1 truncate text-sm text-[#5e584e]">{employee.email}</p>
-                      <p className="mt-1 text-sm text-[#5e584e]">
+                      <p className="mt-1 truncate text-sm text-muted">{employee.email}</p>
+                      <p className="mt-1 text-sm text-muted">
                         {employee.department} · {dateInputValue(employee.dob)}
                       </p>
                     </div>
@@ -184,18 +184,18 @@ const Employees = () => {
           <button
             type="button"
             disabled={page <= 1}
-            className="h-10 rounded-xl px-3 font-semibold text-[#1d6fb5] disabled:opacity-40"
+            className="h-10 rounded-xl px-3 font-semibold text-accent disabled:opacity-40"
             onClick={() => setPage((current) => Math.max(1, current - 1))}
           >
             Previous
           </button>
-          <span className="text-[#5e584e]">
+          <span className="text-muted">
             Page {page} of {totalPages}
           </span>
           <button
             type="button"
             disabled={page >= totalPages}
-            className="h-10 rounded-xl px-3 font-semibold text-[#1d6fb5] disabled:opacity-40"
+            className="h-10 rounded-xl px-3 font-semibold text-accent disabled:opacity-40"
             onClick={() => setPage((current) => current + 1)}
           >
             Next
@@ -274,7 +274,7 @@ function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => 
         type="button"
         aria-label="Edit employee"
         title="Edit"
-        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#1d6fb5] hover:bg-[#e4f0fb]"
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-accent hover:bg-hover"
         onClick={(event) => {
           event.stopPropagation()
           onEdit()
@@ -286,7 +286,7 @@ function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => 
         type="button"
         aria-label="Delete employee"
         title="Delete"
-        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#b42318] hover:bg-[#f8e8e6]"
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-danger hover:bg-danger-soft"
         onClick={(event) => {
           event.stopPropagation()
           onDelete()

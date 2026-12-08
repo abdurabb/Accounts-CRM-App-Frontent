@@ -24,17 +24,17 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
       {open && (
         <button
           type="button"
-          className="fixed inset-0 top-16 z-30 bg-[#1c1915]/30 lg:hidden"
+          className="fixed inset-x-0 top-16 bottom-12 z-30 bg-scrim/30 lg:hidden"
           aria-label="Close menu"
           onClick={onClose}
         />
       )}
       <aside
-        className={`shell-watermark fixed top-16 bottom-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r border-[#d4e4f4] px-3 py-4 text-[#10211c] transition-transform lg:translate-x-0 ${
+        className={`fixed top-16 bottom-12 left-0 z-40 flex w-64 flex-col border-r border-line bg-canvas px-3 py-4 text-ink transition-transform lg:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <nav aria-label="Main" className="flex flex-col gap-1">
+        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
           {visibleMenus.map((menu) => {
             if (isDirectMenu(menu)) {
               return (
@@ -44,7 +44,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                   onClick={onClose}
                   className={({ isActive }) =>
                     `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                      isActive ? 'bg-[#d6e9f8] text-[#10211c]' : 'text-[#3d5570] hover:bg-[#e4f0fb]'
+                      isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                     }`
                   }
                 >
@@ -62,7 +62,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                 <button
                   type="button"
                   className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
-                    isOpen || containsActive ? 'bg-[#d6e9f8] text-[#10211c]' : 'text-[#3d5570] hover:bg-[#e4f0fb]'
+                    isOpen || containsActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                   }`}
                   aria-expanded={isOpen}
                   aria-controls={`menu-${menu.id}`}
@@ -72,11 +72,11 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                   <Chevron open={isOpen} />
                 </button>
                 {isOpen && menu.sections.length > 0 && (
-                  <div id={`menu-${menu.id}`} className="mt-1 mb-2 ml-3 space-y-2 border-l border-[#d4e4f4] pl-2">
+                  <div id={`menu-${menu.id}`} className="mt-1 mb-2 ml-3 space-y-2 border-l border-line pl-2">
                     {menu.sections.map((section, index) => (
                       <div key={section.title ?? index}>
                         {section.title && (
-                          <p className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.14em] text-[#3d6290] uppercase">
+                          <p className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.14em] text-label uppercase">
                             {section.title}
                           </p>
                         )}
@@ -89,7 +89,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                               onClick={onClose}
                               className={({ isActive }) =>
                                 `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
-                                  isActive ? 'bg-[#d6e9f8] text-[#10211c]' : 'text-[#3d5570] hover:bg-[#e4f0fb]'
+                                  isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                                 }`
                               }
                             >

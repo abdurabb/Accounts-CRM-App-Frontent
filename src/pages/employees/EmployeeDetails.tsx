@@ -46,15 +46,15 @@ const EmployeeDetails = () => {
     <section>
       <Link
         to="/employees"
-        className="inline-flex h-10 items-center gap-1.5 rounded-xl pr-3 pl-1.5 text-sm font-semibold text-[#1d6fb5] hover:bg-[#e4f0fb]"
+        className="inline-flex h-10 items-center gap-1.5 rounded-xl pr-3 pl-1.5 text-sm font-semibold text-accent hover:bg-hover"
       >
         <BackIcon />
         Back
       </Link>
 
-      {employee.isPending && <p className="mt-4 text-sm text-[#5e584e]">Loading employee…</p>}
+      {employee.isPending && <p className="mt-4 text-sm text-muted">Loading employee…</p>}
       {employee.isError && (
-        <p className="mt-4 text-sm text-[#b42318]">
+        <p className="mt-4 text-sm text-danger">
           {apiErrorMessage(employee.error, 'Could not load this employee.')}
         </p>
       )}
@@ -71,7 +71,7 @@ const EmployeeDetails = () => {
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <button
                 type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1d6fb5] px-4 text-sm font-semibold text-white hover:bg-[#185f9c]"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
                 onClick={() => setEditing(true)}
               >
                 <PencilIcon />
@@ -79,7 +79,7 @@ const EmployeeDetails = () => {
               </button>
               <button
                 type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[#b42318] px-4 text-sm font-semibold text-white hover:bg-[#9c1e14]"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-danger px-4 text-sm font-semibold text-white hover:bg-danger-hover"
                 onClick={() => setConfirming(true)}
               >
                 <TrashIcon />
@@ -88,7 +88,7 @@ const EmployeeDetails = () => {
             </div>
           </div>
 
-          <dl className="mt-4 grid gap-4 rounded-2xl border border-[#d4e4f4] bg-white p-4 sm:grid-cols-2 sm:p-5">
+          <dl className="mt-4 grid gap-4 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2 sm:p-5">
             <Detail label="Email" value={record.email} />
             <Detail label="Department" value={record.department} />
             <Detail label="Date of birth" value={dateInputValue(record.dob)} />
@@ -160,8 +160,8 @@ function TrashIcon() {
 function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return (
     <div className={wide ? 'sm:col-span-2' : undefined}>
-      <dt className="text-xs font-semibold tracking-[0.14em] text-[#3d6290] uppercase">{label}</dt>
-      <dd className="mt-1 text-sm break-words text-[#1c1915]">{value}</dd>
+      <dt className="text-xs font-semibold tracking-[0.14em] text-label uppercase">{label}</dt>
+      <dd className="mt-1 text-sm break-words text-ink">{value}</dd>
     </div>
   )
 }

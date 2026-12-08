@@ -13,7 +13,7 @@ const MenuScreen = () => {
         </h1>
         <Link
           to="/"
-          className="mt-6 inline-flex h-11 items-center rounded-xl bg-[#1d6fb5] px-4 text-sm font-semibold text-white hover:bg-[#185f9c]"
+          className="mt-6 inline-flex h-11 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
         >
           Back to home
         </Link>
@@ -25,11 +25,11 @@ const MenuScreen = () => {
 
   return (
     <section>
-      <p className="text-xs font-semibold tracking-[0.18em] text-[#3d6290] uppercase">{eyebrow}</p>
+      <p className="text-xs font-semibold tracking-[0.18em] text-label uppercase">{eyebrow}</p>
       <h1 className="mt-2 text-3xl font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
         {match.item.label}
       </h1>
-      <p className="mt-3 max-w-md text-sm text-[#5e584e]">This screen is still being built.</p>
+      <p className="mt-3 max-w-md text-sm text-muted">This screen is still being built.</p>
     </section>
   )
 }

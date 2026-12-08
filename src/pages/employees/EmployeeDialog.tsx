@@ -16,8 +16,8 @@ type EmployeeFormProps = {
 }
 
 const fieldClass = (invalid: boolean) =>
-  `mt-2 w-full rounded-xl border bg-white px-3.5 text-base text-[#1c1915] outline-none transition focus:border-[#1d6fb5] focus:ring-4 focus:ring-[#1d6fb5]/10 disabled:opacity-60 ${
-    invalid ? 'border-[#b42318]' : 'border-[#c9ddf0]'
+  `mt-2 w-full rounded-xl border bg-surface px-3.5 text-base text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:opacity-60 ${
+    invalid ? 'border-danger' : 'border-field'
   }`
 
 const EmployeeForm = ({
@@ -52,16 +52,16 @@ const EmployeeForm = ({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#10211c]/40 p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-overlay/40 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="employee-form-title"
-        className="my-auto w-full max-w-lg rounded-2xl bg-white p-4 shadow-xl sm:p-6"
+        className="my-auto w-full max-w-lg rounded-2xl bg-surface p-4 shadow-xl sm:p-6"
       >
         <h2
           id="employee-form-title"
-          className="text-2xl font-normal text-[#1c1915]"
+          className="text-2xl font-normal text-ink"
           style={{ fontFamily: '"Young Serif", serif' }}
         >
           {title}
@@ -120,7 +120,7 @@ const EmployeeForm = ({
             <button
               type="button"
               disabled={submitting}
-              className="h-11 rounded-xl px-4 text-sm font-semibold text-[#1d6fb5] hover:bg-[#e4f0fb] disabled:opacity-60"
+              className="h-11 rounded-xl px-4 text-sm font-semibold text-accent hover:bg-hover disabled:opacity-60"
               onClick={onClose}
             >
               Cancel
@@ -128,7 +128,7 @@ const EmployeeForm = ({
             <button
               type="submit"
               disabled={submitting}
-              className="h-11 rounded-xl bg-[#1d6fb5] px-4 text-sm font-semibold text-white hover:bg-[#185f9c] disabled:opacity-70"
+              className="h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-70"
             >
               {submitting ? 'Saving…' : submitLabel}
             </button>
@@ -149,10 +149,10 @@ function Field({
   children: ReactNode
 }) {
   return (
-    <label className="block text-sm font-semibold text-[#2a261f]">
+    <label className="block text-sm font-semibold text-ink">
       {label}
       {children}
-      {error && <p className="mt-2 text-sm font-medium text-[#b42318]">{error}</p>}
+      {error && <p className="mt-2 text-sm font-medium text-danger">{error}</p>}
     </label>
   )
 }

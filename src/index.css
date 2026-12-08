@@ -5,6 +5,32 @@
 
 @import "tailwindcss";
 
+/* App colors, including the login screen. Change these values to restyle the app. */
+@theme {
+  --color-canvas: #e7f6ee;
+  --color-watermark: #1c6b48;
+  --color-surface: #ffffff;
+  --color-stripe: #e4f5eb;
+  --color-hover: #d4eddf;
+  --color-soft: #cfe9db;
+  --color-line: #c5e4d2;
+  --color-line-soft: #d7eee2;
+  --color-field: #b7dcc8;
+  --color-ink: #10211c;
+  --color-ink-soft: #3d5c4e;
+  --color-muted: #5c675f;
+  --color-label: #2f6b4f;
+  --color-accent: #1c6b48;
+  --color-accent-hover: #15583b;
+  --color-accent-ink: #145c3c;
+  --color-danger: #b42318;
+  --color-danger-hover: #9c1e14;
+  --color-danger-soft: #f8e8e6;
+  --color-danger-ink: #9f2c24;
+  --color-overlay: #10211c;
+  --color-scrim: #1c1915;
+}
+
 @layer base {
   a[href],
   button:not(:disabled),
@@ -20,13 +46,31 @@
   }
 }
 
-.app-shell,
+.app-shell {
+  background-color: var(--color-canvas);
+}
+
 .shell-watermark {
-  background-color: #e8f3fc;
-  background-image: url("/currency-watermark.svg?v=3");
-  background-repeat: repeat;
-  background-size: 720px 520px;
-  background-attachment: fixed;
+  isolation: isolate;
+  background-color: var(--color-canvas);
+}
+
+.shell-watermark::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  background-color: var(--color-watermark);
+  opacity: 0.16;
+  -webkit-mask-image: url("/currency-watermark.svg?v=7");
+  mask-image: url("/currency-watermark.svg?v=7");
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-size: 195.6px 128px;
+  mask-size: 195.6px 128px;
+  -webkit-mask-attachment: fixed;
+  mask-attachment: fixed;
 }
 
 

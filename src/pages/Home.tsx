@@ -7,11 +7,11 @@ const Home = () => {
 
   return (
     <section>
-      <p className="text-xs font-semibold tracking-[0.18em] text-[#3d6290]">IN PROGRESS</p>
+      <p className="text-xs font-semibold tracking-[0.18em] text-label">IN PROGRESS</p>
       <h1 className="mt-2 text-3xl font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
         Dashboard comes later
       </h1>
-      <p className="mt-3 max-w-md text-sm text-[#5e584e]">
+      <p className="mt-3 max-w-md text-sm text-muted">
         {role === 'owner'
           ? 'The books overview is still being built. Open the employee directory for now.'
           : 'The books overview is still being built. Open a screen from the menu.'}
@@ -19,7 +19,7 @@ const Home = () => {
       {role === 'owner' && (
         <Link
           to="/employees"
-          className="mt-6 inline-flex h-11 items-center rounded-xl bg-[#1d6fb5] px-4 text-sm font-semibold text-white hover:bg-[#185f9c]"
+          className="mt-6 inline-flex h-11 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
         >
           Go to employees
         </Link>

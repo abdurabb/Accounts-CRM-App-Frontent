@@ -17,11 +17,11 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
 
   return (
     <>
-    <header className="shell-watermark fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-[#d4e4f4] px-4 text-[#10211c] sm:px-6">
+    <header className="shell-watermark fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-line px-4 text-ink sm:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-[#1d6fb5] hover:bg-[#e4f0fb] lg:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-xl text-accent hover:bg-hover lg:hidden"
           aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={sidebarOpen}
           onClick={onToggleSidebar}
@@ -35,7 +35,7 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
 
       <div className="flex items-center gap-3">
         {role && (
-          <span className="rounded-full bg-[#d6e9f8] px-3 py-1 text-xs font-semibold tracking-[0.14em] text-[#1a4f86] uppercase">
+          <span className="rounded-full bg-soft px-3 py-1 text-xs font-semibold tracking-[0.14em] text-accent-ink uppercase">
             {role}
           </span>
         )}
@@ -46,7 +46,7 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
         >
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#1d6fb5] hover:bg-[#e4f0fb]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-accent hover:bg-hover"
             aria-label="Account menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
@@ -54,16 +54,16 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
             <SettingsIcon />
           </button>
           <div className={`absolute right-0 top-full z-50 w-44 pt-2 ${menuOpen ? 'visible' : 'invisible'} group-hover:visible`}>
-            <div className="rounded-2xl border border-[#d4e4f4] bg-white p-1.5 text-[#16324f] shadow-lg">
+            <div className="rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg">
               <button
                 type="button"
-                className="flex w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-[#e4f0fb]"
+                className="flex w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-hover"
               >
                 Settings
               </button>
               <button
                 type="button"
-                className="flex w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#9f2c24] hover:bg-[#f8e8e6]"
+                className="flex w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-danger-ink hover:bg-danger-soft"
                 onClick={() => {
                   setMenuOpen(false)
                   setConfirmingLogout(true)

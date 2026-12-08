@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Content from '../components/navbar/Content'
+import Footer from '../components/navbar/Footer'
 import NavBar from '../components/navbar/NavBar'
 import Sidebar from '../components/navbar/Sidebar'
 
@@ -9,7 +10,7 @@ const HomeLayout = () => {
 
   return (
     <div
-      className="app-shell min-h-svh text-[#1c1915]"
+      className="app-shell min-h-svh text-ink"
       style={{ fontFamily: '"Manrope", sans-serif' }}
     >
       <NavBar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((open) => !open)} />
@@ -17,6 +18,7 @@ const HomeLayout = () => {
       <Content>
         <Outlet />
       </Content>
+      <Footer />
     </div>
   )
 }

@@ -16,7 +16,7 @@ type EmployeeFormProps = {
 }
 
 const fieldClass = (invalid: boolean) =>
-  `mt-2 w-full rounded-xl border bg-surface px-3.5 text-base text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:opacity-60 ${
+  `mt-2 w-full rounded-xl border bg-surface px-3.5 text-size text-ink outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:opacity-60 ${
     invalid ? 'border-danger' : 'border-field'
   }`
 
@@ -61,7 +61,7 @@ const EmployeeForm = ({
       >
         <h2
           id="employee-form-title"
-          className="text-2xl font-normal text-ink"
+          className="text-heading font-normal text-ink"
           style={{ fontFamily: '"Young Serif", serif' }}
         >
           {title}
@@ -120,7 +120,7 @@ const EmployeeForm = ({
             <button
               type="button"
               disabled={submitting}
-              className="h-11 rounded-xl px-4 text-sm font-semibold text-accent hover:bg-hover disabled:opacity-60"
+              className="h-11 rounded-xl px-4 text-size font-semibold text-accent hover:bg-hover disabled:opacity-60"
               onClick={onClose}
             >
               Cancel
@@ -128,7 +128,7 @@ const EmployeeForm = ({
             <button
               type="submit"
               disabled={submitting}
-              className="h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-70"
+              className="h-11 rounded-xl bg-accent px-4 text-size font-semibold text-white hover:bg-accent-hover disabled:opacity-70"
             >
               {submitting ? 'Saving…' : submitLabel}
             </button>
@@ -149,10 +149,10 @@ function Field({
   children: ReactNode
 }) {
   return (
-    <label className="block text-sm font-semibold text-ink">
+    <label className="block text-size font-semibold text-ink">
       {label}
       {children}
-      {error && <p className="mt-2 text-sm font-medium text-danger">{error}</p>}
+      {error && <p className="mt-2 text-size font-medium text-danger">{error}</p>}
     </label>
   )
 }

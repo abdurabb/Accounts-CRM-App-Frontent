@@ -28,14 +28,14 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
         >
           {sidebarOpen ? <CloseIcon /> : <MenuIcon />}
         </button>
-        <Link to="/" className="text-xl font-normal tracking-tight" style={{ fontFamily: '"Young Serif", serif' }}>
+        <Link to="/" className="text-heading font-normal tracking-tight" style={{ fontFamily: '"Young Serif", serif' }}>
           Daybook
         </Link>
       </div>
 
       <div className="flex items-center gap-3">
         {role && (
-          <span className="rounded-full bg-soft px-3 py-1 text-xs font-semibold tracking-[0.14em] text-accent-ink uppercase">
+          <span className="rounded-full bg-soft px-3 py-1 text-size font-semibold tracking-[0.14em] text-accent-ink uppercase">
             {role}
           </span>
         )}
@@ -57,13 +57,13 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
             <div className="rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg">
               <button
                 type="button"
-                className="flex w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-hover"
+                className="flex w-full rounded-xl px-3 py-2 text-left text-size font-semibold hover:bg-hover"
               >
                 Settings
               </button>
               <button
                 type="button"
-                className="flex w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-danger-ink hover:bg-danger-soft"
+                className="flex w-full rounded-xl px-3 py-2 text-left text-size font-semibold text-danger-ink hover:bg-danger-soft"
                 onClick={() => {
                   setMenuOpen(false)
                   setConfirmingLogout(true)

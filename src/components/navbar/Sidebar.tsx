@@ -43,7 +43,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                   to={menu.to}
                   onClick={onClose}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-heading font-semibold transition ${
                       isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                     }`
                   }
@@ -61,7 +61,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
               <div key={menu.id}>
                 <button
                   type="button"
-                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-heading font-semibold transition ${
                     isOpen || containsActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                   }`}
                   aria-expanded={isOpen}
@@ -76,7 +76,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                     {menu.sections.map((section, index) => (
                       <div key={section.title ?? index}>
                         {section.title && (
-                          <p className="px-3 pt-2 pb-1 text-[10px] font-semibold tracking-[0.14em] text-label uppercase">
+                          <p className="px-3 pt-2 pb-1 text-size font-semibold tracking-[0.14em] text-label uppercase">
                             {section.title}
                           </p>
                         )}
@@ -88,7 +88,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                               end
                               onClick={onClose}
                               className={({ isActive }) =>
-                                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-heading font-medium transition ${
                                   isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                                 }`
                               }

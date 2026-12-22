@@ -5,7 +5,7 @@
 
 @import "tailwindcss";
 
-/* App colors, including the login screen. Change these values to restyle the app. */
+/* App colors and type sizes, including the login screen. Change these values to restyle the app. */
 @theme {
   --color-canvas: #e7f6ee;
   --color-watermark: #1c6b48;
@@ -29,6 +29,12 @@
   --color-danger-ink: #9f2c24;
   --color-overlay: #10211c;
   --color-scrim: #1c1915;
+
+  --heading-size: 0.875rem;
+  --text-size: 0.875rem;
+  --text-heading: var(--heading-size);
+  --text-heading--line-height: 1.375;
+  --text-size--line-height: 1.5;
 }
 
 @layer base {
@@ -43,6 +49,21 @@
 
   button:disabled {
     cursor: not-allowed;
+  }
+
+  body {
+    font-size: var(--text-size);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: var(--heading-size);
+    line-height: 1.375;
   }
 }
 

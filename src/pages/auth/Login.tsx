@@ -57,20 +57,20 @@ const Login = () => {
       <div className="w-full min-w-0 max-w-[420px] rounded-2xl border border-line bg-surface px-6 py-8 shadow-[0_16px_40px_rgba(16,33,28,0.06)] sm:px-8">
         <div className="flex items-center gap-3">
           <Mark />
-          <span className="text-xl font-normal tracking-tight text-ink" style={{ fontFamily: '"Young Serif", serif' }}>
+          <span className="text-heading font-normal tracking-tight text-ink" style={{ fontFamily: '"Young Serif", serif' }}>
             Daybook
           </span>
         </div>
 
-        <p className="mt-8 text-xs font-semibold tracking-[0.18em] text-label">SIGN IN</p>
+        <p className="mt-8 text-size font-semibold tracking-[0.18em] text-label">SIGN IN</p>
         
-        <p className="mt-3 text-sm leading-relaxed text-muted">
+        <p className="mt-3 text-size leading-relaxed text-muted">
           Use the work email your organization invited you with.
         </p>
 
         <form className="mt-8 space-y-5" noValidate onSubmit={onSubmit}>
           <div>
-            <label htmlFor="email" className="block text-sm font-semibold text-ink">
+            <label htmlFor="email" className="block text-size font-semibold text-ink">
               Email
             </label>
             <input
@@ -88,20 +88,20 @@ const Login = () => {
                 setEmail(event.target.value)
                 if (errors.email) setErrors((current) => ({ ...current, email: undefined }))
               }}
-              className={`mt-2 h-12 w-full rounded-xl border bg-surface px-3.5 text-base text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:opacity-60 ${
+              className={`mt-2 h-12 w-full rounded-xl border bg-surface px-3.5 text-size text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:opacity-60 ${
                 errors.email ? 'border-danger' : 'border-field'
               }`}
               placeholder="name@company.com"
             />
             {errors.email && (
-              <p id="email-error" role="alert" className="mt-2 text-sm text-danger">
+              <p id="email-error" role="alert" className="mt-2 text-size text-danger">
                 {errors.email}
               </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-semibold text-ink">
+            <label htmlFor="password" className="block text-size font-semibold text-ink">
               Password
             </label>
             <div className="relative mt-2">
@@ -118,7 +118,7 @@ const Login = () => {
                   setPassword(event.target.value)
                   if (errors.password) setErrors((current) => ({ ...current, password: undefined }))
                 }}
-                className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-base text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:opacity-60 ${
+                className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-size text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent/10 disabled:opacity-60 ${
                   errors.password ? 'border-danger' : 'border-field'
                 }`}
                 placeholder="Enter your password"
@@ -134,7 +134,7 @@ const Login = () => {
               </button>
             </div>
             {errors.password && (
-              <p id="password-error" role="alert" className="mt-2 text-sm text-danger">
+              <p id="password-error" role="alert" className="mt-2 text-size text-danger">
                 {errors.password}
               </p>
             )}
@@ -143,7 +143,7 @@ const Login = () => {
           <div className="flex justify-end">
             <button
               type="button"
-              className="text-sm font-semibold text-accent-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="text-size font-semibold text-accent-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               onClick={() => toast.info('Ask your administrator to reset your password.')}
             >
               Forgot password?
@@ -154,7 +154,7 @@ const Login = () => {
             type="submit"
             disabled={login.isPending}
             aria-busy={login.isPending}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-white transition hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-80"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-size font-semibold text-white transition hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-80"
           >
             {login.isPending && (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
@@ -163,7 +163,7 @@ const Login = () => {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs leading-relaxed text-muted">
+        <p className="mt-6 text-center text-size leading-relaxed text-muted">
           Access is issued by your organization. Contact an administrator if you need an account.
         </p>
       </div>

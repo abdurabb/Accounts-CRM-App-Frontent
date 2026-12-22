@@ -46,15 +46,15 @@ const EmployeeDetails = () => {
     <section>
       <Link
         to="/employees"
-        className="inline-flex h-10 items-center gap-1.5 rounded-xl pr-3 pl-1.5 text-sm font-semibold text-accent hover:bg-hover"
+        className="inline-flex h-10 items-center gap-1.5 rounded-xl pr-3 pl-1.5 text-size font-semibold text-accent hover:bg-hover"
       >
         <BackIcon />
         Back
       </Link>
 
-      {employee.isPending && <p className="mt-4 text-sm text-muted">Loading employee…</p>}
+      {employee.isPending && <p className="mt-4 text-size text-muted">Loading employee…</p>}
       {employee.isError && (
-        <p className="mt-4 text-sm text-danger">
+        <p className="mt-4 text-size text-danger">
           {apiErrorMessage(employee.error, 'Could not load this employee.')}
         </p>
       )}
@@ -63,7 +63,7 @@ const EmployeeDetails = () => {
         <>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h1
-              className="min-w-0 text-2xl font-normal break-words sm:text-3xl"
+              className="min-w-0 text-heading font-normal break-words"
               style={{ fontFamily: '"Young Serif", serif' }}
             >
               {record.name}
@@ -71,7 +71,7 @@ const EmployeeDetails = () => {
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <button
                 type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hover"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-size font-semibold text-white hover:bg-accent-hover"
                 onClick={() => setEditing(true)}
               >
                 <PencilIcon />
@@ -79,7 +79,7 @@ const EmployeeDetails = () => {
               </button>
               <button
                 type="button"
-                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-danger px-4 text-sm font-semibold text-white hover:bg-danger-hover"
+                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-danger px-4 text-size font-semibold text-white hover:bg-danger-hover"
                 onClick={() => setConfirming(true)}
               >
                 <TrashIcon />
@@ -160,8 +160,8 @@ function TrashIcon() {
 function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   return (
     <div className={wide ? 'sm:col-span-2' : undefined}>
-      <dt className="text-xs font-semibold tracking-[0.14em] text-label uppercase">{label}</dt>
-      <dd className="mt-1 text-sm break-words text-ink">{value}</dd>
+      <dt className="text-size font-semibold tracking-[0.14em] text-label uppercase">{label}</dt>
+      <dd className="mt-1 text-size break-words text-ink">{value}</dd>
     </div>
   )
 }

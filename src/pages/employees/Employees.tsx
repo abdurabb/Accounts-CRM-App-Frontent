@@ -70,10 +70,10 @@ const Employees = () => {
     <section>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-2xl font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
+          <h1 className="text-heading font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
             Employees
           </h1>
-          {pagination && <p className="text-sm text-muted">{pagination.total} people</p>}
+          {pagination && <p className="text-size text-muted">{pagination.total} people</p>}
         </div>
         <div className="flex min-w-0 items-center gap-2 sm:ml-auto">
           <input
@@ -81,11 +81,11 @@ const Employees = () => {
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Search employees"
             aria-label="Search employees"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-field bg-surface px-3.5 text-base outline-none focus:border-accent focus:ring-4 focus:ring-accent/10 sm:w-64 sm:flex-none"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-field bg-surface px-3.5 text-size outline-none focus:border-accent focus:ring-4 focus:ring-accent/10 sm:w-64 sm:flex-none"
           />
           <button
             type="button"
-            className="h-11 shrink-0 rounded-xl bg-accent px-3.5 text-sm font-semibold whitespace-nowrap text-white hover:bg-accent-hover sm:px-4"
+            className="h-11 shrink-0 rounded-xl bg-accent px-3.5 text-size font-semibold whitespace-nowrap text-white hover:bg-accent-hover sm:px-4"
             onClick={() => setCreating(true)}
           >
             <span className="sm:hidden">Add</span>
@@ -95,15 +95,15 @@ const Employees = () => {
       </div>
 
       <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-surface">
-        {employees.isPending && <p className="px-5 py-8 text-sm text-muted">Loading employees…</p>}
+        {employees.isPending && <p className="px-5 py-8 text-size text-muted">Loading employees…</p>}
         {employees.isError && (
           <div className="px-5 py-8">
-            <p className="text-sm text-danger">
+            <p className="text-size text-danger">
               {apiErrorMessage(employees.error, 'Could not load employees.')}
             </p>
             <button
               type="button"
-              className="mt-3 text-sm font-semibold text-accent"
+              className="mt-3 text-size font-semibold text-accent"
               onClick={() => employees.refetch()}
             >
               Try again
@@ -111,13 +111,13 @@ const Employees = () => {
           </div>
         )}
         {employees.isSuccess && rows.length === 0 && (
-          <p className="px-5 py-8 text-sm text-muted">No employees match this search.</p>
+          <p className="px-5 py-8 text-size text-muted">No employees match this search.</p>
         )}
         {rows.length > 0 && (
           <>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b border-line bg-stripe text-xs tracking-[0.12em] text-label uppercase">
+              <table className="w-full min-w-[640px] text-left text-size">
+                <thead className="border-b border-line bg-stripe text-size tracking-[0.12em] text-label uppercase">
                   <tr>
                     <th className="px-4 py-2 font-semibold whitespace-nowrap lg:px-5">Name</th>
                     <th className="px-4 py-2 font-semibold whitespace-nowrap lg:px-5">Email</th>
@@ -162,8 +162,8 @@ const Employees = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-semibold">{employee.name}</p>
-                      <p className="mt-1 truncate text-sm text-muted">{employee.email}</p>
-                      <p className="mt-1 text-sm text-muted">
+                      <p className="mt-1 truncate text-size text-muted">{employee.email}</p>
+                      <p className="mt-1 text-size text-muted">
                         {employee.department} · {dateInputValue(employee.dob)}
                       </p>
                     </div>
@@ -180,7 +180,7 @@ const Employees = () => {
       </div>
 
       {pagination && pagination.total > pagination.limit && (
-        <div className="mt-4 flex items-center justify-between text-sm">
+        <div className="mt-4 flex items-center justify-between text-size">
           <button
             type="button"
             disabled={page <= 1}

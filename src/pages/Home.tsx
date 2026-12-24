@@ -8,7 +8,7 @@ const Home = () => {
   return (
     <section>
       <p className="text-size font-semibold tracking-[0.18em] text-label">IN PROGRESS</p>
-      <h1 className="mt-2 text-heading font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
+      <h1 className="mt-2 text-heading font-normal">
         Dashboard comes later
       </h1>
       <p className="mt-3 max-w-md text-size text-muted">

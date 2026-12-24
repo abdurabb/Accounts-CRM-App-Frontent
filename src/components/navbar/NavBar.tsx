@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ConfirmModal from '../ConfirmModal'
+import LedgerList from '../../pages/ledger/LedgerList'
 import { clearCredentials, selectAuth } from '../../redux/auth/authSlice'
+import { openLedgerList } from '../../redux/ledger/ledgerSlice'
 import { useAppDispatch, useAppSelector } from '../../redux/hooks'
 
 type NavBarProps = {
@@ -28,14 +30,21 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
         >
           {sidebarOpen ? <CloseIcon /> : <MenuIcon />}
         </button>
-        <Link to="/" className="text-heading font-normal tracking-tight" style={{ fontFamily: '"Young Serif", serif' }}>
+        <Link to="/" className="text-heading font-normal tracking-tight">
           Daybook
         </Link>
       </div>
 
       <div className="flex items-center gap-3">
+        <button
+          type="button"
+          className="rounded-lg bg-accent px-2 py-1 text-size font-semibold text-white hover:bg-accent-hover"
+          onClick={() => dispatch(openLedgerList())}
+        >
+          Open Ledger
+        </button>
         {role && (
-          <span className="rounded-full bg-soft px-3 py-1 text-size font-semibold tracking-[0.14em] text-accent-ink uppercase">
+          <span className="rounded-lg bg-soft px-2 py-1 text-size font-semibold tracking-[0.14em] text-accent-ink uppercase">
             {role}
           </span>
         )}
@@ -76,6 +85,7 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
         </div>
       </div>
     </header>
+    <LedgerList />
     {confirmingLogout && (
       <ConfirmModal
         title="Log out"

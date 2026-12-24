@@ -62,7 +62,6 @@ const EmployeeForm = ({
         <h2
           id="employee-form-title"
           className="text-heading font-normal text-ink"
-          style={{ fontFamily: '"Young Serif", serif' }}
         >
           {title}
         </h2>

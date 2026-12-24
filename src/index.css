@@ -1,12 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Young+Serif&display=swap');
+/* Load the app font. If you change --font-family below, update this import to match. */
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap');
 
 @import "tailwindcss";
 
-/* App colors and type sizes, including the login screen. Change these values to restyle the app. */
+/* App colors, type sizes, and font, including the login screen. Change these values to restyle the app. */
 @theme {
+  /* Change this one value to update the font across the whole app. */
+  --font-family: "Manrope", sans-serif;
+  --font-sans: var(--font-family);
+
   --color-canvas: #e7f6ee;
   --color-watermark: #1c6b48;
   --color-surface: #ffffff;
@@ -51,6 +53,16 @@
     cursor: not-allowed;
   }
 
+  html,
+  body,
+  #root,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-family);
+  }
+
   body {
     font-size: var(--text-size);
     line-height: 1.5;
@@ -62,9 +74,14 @@
   h4,
   h5,
   h6 {
+    font-family: var(--font-family);
     font-size: var(--heading-size);
     line-height: 1.375;
   }
+}
+
+.Toastify__toast {
+  font-family: var(--font-family);
 }
 
 .app-shell {

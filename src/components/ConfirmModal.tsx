@@ -20,7 +20,7 @@ const ConfirmModal = ({
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-overlay/40 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="w-full max-w-md rounded-2xl bg-surface p-5 sm:p-6">
-        <h2 id="confirm-title" className="text-heading font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
+        <h2 id="confirm-title" className="text-heading font-normal">
           {title}
         </h2>
         <p className="mt-3 text-size leading-relaxed text-muted">{message}</p>

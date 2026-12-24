@@ -8,7 +8,7 @@ const MenuScreen = () => {
   if (!match) {
     return (
       <section>
-        <h1 className="text-heading font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
+        <h1 className="text-heading font-normal">
           Page not found
         </h1>
         <Link
@@ -26,7 +26,7 @@ const MenuScreen = () => {
   return (
     <section>
       <p className="text-size font-semibold tracking-[0.18em] text-label uppercase">{eyebrow}</p>
-      <h1 className="mt-2 text-heading font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
+      <h1 className="mt-2 text-heading font-normal">
         {match.item.label}
       </h1>
       <p className="mt-3 max-w-md text-size text-muted">This screen is still being built.</p>

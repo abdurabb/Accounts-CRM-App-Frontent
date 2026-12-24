@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { selectAuth } from '../../redux/auth/authSlice'
 import { useAppSelector } from '../../redux/hooks'
-import { canSeeMenu, isDirectMenu, menus, type MenuIcon } from './menus'
+import { canSeeMenu, canSeeMenuItem, isDirectMenu, menus, type MenuIcon } from './menus'
 
 type SidebarProps = {
   open: boolean
@@ -14,7 +14,11 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
   const role = useAppSelector(selectAuth).role
   const visibleMenus = menus.filter((menu) => canSeeMenu(menu, role))
   const activeMenuId = visibleMenus.find(
-    (menu) => !isDirectMenu(menu) && menu.sections.some((section) => section.items.some((item) => item.to === pathname)),
+    (menu) =>
+      !isDirectMenu(menu) &&
+      menu.sections.some((section) =>
+        section.items.some((item) => item.to === pathname && canSeeMenuItem(item, role)),
+      ),
   )?.id
   const firstGroupId = visibleMenus.find((menu) => !isDirectMenu(menu))?.id ?? null
   const [openId, setOpenId] = useState<string | null>(activeMenuId ?? firstGroupId)
@@ -73,33 +77,38 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                 </button>
                 {isOpen && menu.sections.length > 0 && (
                   <div id={`menu-${menu.id}`} className="mt-1 mb-2 ml-3 space-y-2 border-l border-line pl-2">
-                    {menu.sections.map((section, index) => (
-                      <div key={section.title ?? index}>
-                        {section.title && (
-                          <p className="px-3 pt-2 pb-1 text-size font-semibold tracking-[0.14em] text-label uppercase">
-                            {section.title}
-                          </p>
-                        )}
-                        <div className="space-y-0.5">
-                          {section.items.map((item) => (
-                            <NavLink
-                              key={item.to}
-                              to={item.to}
-                              end
-                              onClick={onClose}
-                              className={({ isActive }) =>
-                                `flex items-center gap-2.5 rounded-lg px-3 py-2 text-heading font-medium transition ${
-                                  isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
-                                }`
-                              }
-                            >
-                              <ItemIcon name={item.icon} />
-                              {item.label}
-                            </NavLink>
-                          ))}
+                    {menu.sections.map((section, index) => {
+                      const visibleItems = section.items.filter((item) => canSeeMenuItem(item, role))
+                      if (visibleItems.length === 0) return null
+
+                      return (
+                        <div key={section.title ?? index}>
+                          {section.title && (
+                            <p className="px-3 pt-2 pb-1 text-size font-semibold tracking-[0.14em] text-label uppercase">
+                              {section.title}
+                            </p>
+                          )}
+                          <div className="space-y-0.5">
+                            {visibleItems.map((item) => (
+                              <NavLink
+                                key={item.to}
+                                to={item.to}
+                                end
+                                onClick={onClose}
+                                className={({ isActive }) =>
+                                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-heading font-medium transition ${
+                                    isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
+                                  }`
+                                }
+                              >
+                                <ItemIcon name={item.icon} />
+                                {item.label}
+                              </NavLink>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>

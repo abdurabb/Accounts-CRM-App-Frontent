@@ -9,10 +9,7 @@ const HomeLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div
-      className="app-shell min-h-svh text-ink"
-      style={{ fontFamily: '"Manrope", sans-serif' }}
-    >
+    <div className="app-shell min-h-svh text-ink">
       <NavBar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((open) => !open)} />
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <Content>

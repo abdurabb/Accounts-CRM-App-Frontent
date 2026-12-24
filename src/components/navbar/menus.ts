@@ -2,6 +2,9 @@ import type { UserRole } from '../../types/auth'
 
 export const menuScreenRoles = ['owner', 'admin', 'vendor', 'customer'] as const satisfies readonly UserRole[]
 
+export const mainAccountRoles = ['owner', 'admin', 'employee'] as const satisfies readonly UserRole[]
+
+
 export type MenuIcon =
   | 'people'
   | 'currency'
@@ -55,6 +58,7 @@ export type MenuItem = {
   label: string
   to: string
   icon?: MenuIcon
+  roles?: readonly UserRole[]
 }
 
 export type MenuSection = {
@@ -88,6 +92,11 @@ export function isDirectMenu(menu: AppMenu): menu is DirectMenu {
 export function canSeeMenu(menu: AppMenu, role: UserRole | null) {
   if (!menu.roles) return true
   return role != null && menu.roles.includes(role)
+}
+
+export function canSeeMenuItem(item: MenuItem, role: UserRole | null) {
+  if (!item.roles) return true
+  return role != null && item.roles.includes(role)
 }
 
 export const menus: AppMenu[] = [
@@ -260,20 +269,20 @@ export const menus: AppMenu[] = [
   {
     id: 'mis-report',
     label: 'MIS Report',
-    roles: menuScreenRoles,
+    roles: mainAccountRoles,
     sections: [
       {
         items: [
-          { label: 'Voucher Analysis', to: '/mis-report/voucher-analysis', icon: 'doc-pencil' },
-          { label: 'Balance Sheet', to: '/mis-report/balance-sheet', icon: 'printer' },
-          { label: 'Trial Balance', to: '/mis-report/trial-balance', icon: 'scales' },
-          { label: 'Profit And Loss', to: '/mis-report/profit-and-loss', icon: 'pie' },
-          { label: 'Sales Analysis', to: '/mis-report/sales-analysis', icon: 'monitor' },
-          { label: 'Purchase Analysis', to: '/mis-report/purchase-analysis', icon: 'bars-up' },
-          { label: 'Vat Report', to: '/mis-report/vat-report', icon: 'vat' },
-          { label: 'Profit Analysis', to: '/mis-report/profit-analysis', icon: 'coins' },
-          { label: 'Invoice Vs Receipt', to: '/mis-report/invoice-vs-receipt', icon: 'bars-down' },
-          { label: 'Balance Report', to: '/mis-report/balance-report', icon: 'pie-doc' },
+          { label: 'Voucher Analysis', to: '/mis-report/voucher-analysis', icon: 'doc-pencil', roles: mainAccountRoles },
+          { label: 'Balance Sheet', to: '/mis-report/balance-sheet', icon: 'printer', roles: menuScreenRoles },
+          { label: 'Trial Balance', to: '/mis-report/trial-balance', icon: 'scales', roles: menuScreenRoles },
+          { label: 'Profit And Loss', to: '/mis-report/profit-and-loss', icon: 'pie', roles: menuScreenRoles },
+          { label: 'Sales Analysis', to: '/mis-report/sales-analysis', icon: 'monitor', roles: menuScreenRoles },
+          { label: 'Purchase Analysis', to: '/mis-report/purchase-analysis', icon: 'bars-up', roles: menuScreenRoles },
+          { label: 'Vat Report', to: '/mis-report/vat-report', icon: 'vat', roles: menuScreenRoles },
+          { label: 'Profit Analysis', to: '/mis-report/profit-analysis', icon: 'coins', roles: menuScreenRoles },
+          { label: 'Invoice Vs Receipt', to: '/mis-report/invoice-vs-receipt', icon: 'bars-down', roles: menuScreenRoles },
+          { label: 'Balance Report', to: '/mis-report/balance-report', icon: 'pie-doc', roles: menuScreenRoles },
         ],
       },
     ],

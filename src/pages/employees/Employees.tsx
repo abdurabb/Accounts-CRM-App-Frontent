@@ -70,7 +70,7 @@ const Employees = () => {
     <section>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-heading font-normal" style={{ fontFamily: '"Young Serif", serif' }}>
+          <h1 className="text-heading font-normal">
             Employees
           </h1>
           {pagination && <p className="text-size text-muted">{pagination.total} people</p>}

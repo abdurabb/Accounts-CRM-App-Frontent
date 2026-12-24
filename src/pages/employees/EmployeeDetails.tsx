@@ -62,10 +62,7 @@ const EmployeeDetails = () => {
       {record && (
         <>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h1
-              className="min-w-0 text-heading font-normal break-words"
-              style={{ fontFamily: '"Young Serif", serif' }}
-            >
+            <h1 className="min-w-0 text-heading font-normal break-words">
               {record.name}
             </h1>
             <div className="grid grid-cols-2 gap-2 sm:flex">

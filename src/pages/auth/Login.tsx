@@ -50,14 +50,11 @@ const Login = () => {
   }
 
   return (
-    <div
-      className="shell-watermark relative flex min-h-svh items-center justify-center px-5 py-10"
-      style={{ fontFamily: '"Manrope", sans-serif' }}
-    >
+    <div className="shell-watermark relative flex min-h-svh items-center justify-center px-5 py-10">
       <div className="w-full min-w-0 max-w-[420px] rounded-2xl border border-line bg-surface px-6 py-8 shadow-[0_16px_40px_rgba(16,33,28,0.06)] sm:px-8">
         <div className="flex items-center gap-3">
           <Mark />
-          <span className="text-heading font-normal tracking-tight text-ink" style={{ fontFamily: '"Young Serif", serif' }}>
+          <span className="text-heading font-normal tracking-tight text-ink">
             Daybook
           </span>
         </div>

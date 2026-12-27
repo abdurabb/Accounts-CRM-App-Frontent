@@ -8,7 +8,7 @@ import Home from './pages/Home'
 import EmployeeDetails from './pages/employees/EmployeeDetails'
 import Employees from './pages/employees/Employees'
 import MenuScreen from './pages/MenuScreen'
-import VoucherAnalysis from './pages/mis-report/VoucherAnalysis'
+import VoucherAnalysis from './pages/accounts/VoucherAnalysis'
 import { menuScreenRoles, mainAccountRoles } from './components/navbar/menus'
 
 function App() {
@@ -26,6 +26,7 @@ function App() {
         draggable
         pauseOnHover
       />
+      <></>
       <BrowserRouter>
         <Routes>
           <Route element={<LoggedInRoute />}>
@@ -36,7 +37,7 @@ function App() {
                 <Route path="/employees/:uuid" element={<EmployeeDetails />} />
               </Route>
               <Route element={<LoggedInRoute roles={mainAccountRoles} />}>
-                <Route path="/mis-report/voucher-analysis" element={<VoucherAnalysis />} />
+                <Route path="/accounts/journal-voucher" element={<VoucherAnalysis />} />
               </Route>
               <Route element={<LoggedInRoute roles={menuScreenRoles} redirectTo="/employees" />}>
                 <Route path="*" element={<MenuScreen />} />

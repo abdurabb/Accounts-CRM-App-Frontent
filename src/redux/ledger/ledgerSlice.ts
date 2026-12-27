@@ -53,6 +53,8 @@ const initialState: LedgerState = {
   search: '',
   selectedCategoryId: ALL_CATEGORY_ID,
   selectedLedgerId: null,
+  pickLineId: null,
+  confirmedPick: false,
   categories: seedCategories,
   ledgers: seedLedgers,
 }
@@ -63,9 +65,32 @@ const ledgerSlice = createSlice({
   reducers: {
     openLedgerList(state) {
       state.isOpen = true
+      state.pickLineId = null
+      state.confirmedPick = false
+    },
+    openLedgerPick(state, action: PayloadAction<string>) {
+      state.isOpen = true
+      state.search = ''
+      state.selectedCategoryId = ALL_CATEGORY_ID
+      state.selectedLedgerId = null
+      state.pickLineId = action.payload
+      state.confirmedPick = false
     },
     closeLedgerList(state) {
       state.isOpen = false
+      if (!state.confirmedPick) state.pickLineId = null
+    },
+    confirmLedgerPick(state) {
+      if (!state.selectedLedgerId) return
+      state.confirmedPick = true
+      state.isOpen = false
+    },
+    clearLedgerPick(state) {
+      state.pickLineId = null
+      state.selectedLedgerId = null
+      state.confirmedPick = false
+      state.search = ''
+      state.selectedCategoryId = ALL_CATEGORY_ID
     },
     setLedgerSearch(state, action: PayloadAction<string>) {
       state.search = action.payload
@@ -81,7 +106,10 @@ const ledgerSlice = createSlice({
 
 export const {
   openLedgerList,
+  openLedgerPick,
   closeLedgerList,
+  confirmLedgerPick,
+  clearLedgerPick,
   setLedgerSearch,
   setLedgerCategory,
   selectLedger,

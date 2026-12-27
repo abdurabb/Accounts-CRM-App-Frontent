@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import {
   ALL_LEDGER_CATEGORY_ID,
   closeLedgerList,
+  confirmLedgerPick,
   selectLedger,
   selectLedgerState,
   setLedgerCategory,
@@ -11,7 +12,7 @@ import { useAppDispatch, useAppSelector } from '../../redux/hooks'
 
 const LedgerList = () => {
   const dispatch = useAppDispatch()
-  const { isOpen, search, selectedCategoryId, selectedLedgerId, categories, ledgers } =
+  const { isOpen, search, selectedCategoryId, selectedLedgerId, pickLineId, categories, ledgers } =
     useAppSelector(selectLedgerState)
 
   const rows = useMemo(() => {
@@ -25,14 +26,32 @@ const LedgerList = () => {
     })
   }, [ledgers, search, selectedCategoryId])
 
+  const confirmSelection = (ledgerId?: string) => {
+    const nextId = ledgerId ?? selectedLedgerId ?? rows[0]?.id
+    if (!nextId) return
+    dispatch(selectLedger(nextId))
+    if (pickLineId) dispatch(confirmLedgerPick())
+    else dispatch(closeLedgerList())
+  }
+
   useEffect(() => {
     if (!isOpen) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dispatch(closeLedgerList())
+      if (event.key === 'Escape') {
+        dispatch(closeLedgerList())
+        return
+      }
+      if (event.key !== 'Enter') return
+      event.preventDefault()
+      const nextId = selectedLedgerId ?? rows[0]?.id
+      if (!nextId) return
+      dispatch(selectLedger(nextId))
+      if (pickLineId) dispatch(confirmLedgerPick())
+      else dispatch(closeLedgerList())
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [dispatch, isOpen])
+  }, [dispatch, isOpen, pickLineId, rows, selectedLedgerId])
 
   if (!isOpen) return null
 
@@ -126,10 +145,7 @@ const LedgerList = () => {
                               : 'bg-surface hover:bg-hover'
                         }`}
                         onClick={() => dispatch(selectLedger(ledger.id))}
-                        onDoubleClick={() => {
-                          dispatch(selectLedger(ledger.id))
-                          dispatch(closeLedgerList())
-                        }}
+                        onDoubleClick={() => confirmSelection(ledger.id)}
                       >
                         <td className="px-4 py-2 font-semibold whitespace-nowrap">{ledger.id}</td>
                         <td className={`px-4 py-2 ${selected ? 'text-white' : 'text-muted'}`}>{ledger.name}</td>

@@ -133,9 +133,13 @@ const VoucherAnalysis = () => {
   }
 
   return (
-    <section className="text-size">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-size font-semibold tracking-[0.18em] text-label uppercase">MIS Report</p>
+    <section
+      className={
+        showForm ? '-my-6 flex h-[calc(100svh-7rem)] flex-col py-2 text-size' : 'text-size'
+      }
+    >
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <p className="text-size font-semibold tracking-[0.18em] text-label uppercase">Journal Voucher</p>
         <div className="flex items-center gap-2">
           {showForm ? (
             <></>
@@ -165,28 +169,16 @@ const VoucherAnalysis = () => {
         </div>
       </div>
 
-      <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-        <h1 className="text-heading font-normal">{showForm ? 'Voucher Entry' : 'Voucher Analysis'}</h1>
-        {!showForm && (
-          <p className="text-size text-muted">
-            {rows.length} sample {rows.length === 1 ? 'voucher' : 'vouchers'}
-          </p>
-        )}
-      </div>
-      <p className="mt-3 max-w-2xl text-size text-muted">
-        {showForm
-          ? 'Enter the voucher number, date, and lines. Save, cancel, or go back to the voucher list.'
-          : 'Sample report for now. Exact filters, columns, and live data will be added later.'}
-      </p>
-
       {showForm ? (
-        <VoucherEntryForm
-          voucherTypes={voucherTypes}
-          typesLoading={isPending}
-          onBack={closeForm}
-          onCancel={closeForm}
-          onSave={handleSave}
-        />
+        <div className="mt-2 flex min-h-0 flex-1 flex-col">
+          <VoucherEntryForm
+            voucherTypes={voucherTypes}
+            typesLoading={isPending}
+            onBack={closeForm}
+            onCancel={closeForm}
+            onSave={handleSave}
+          />
+        </div>
       ) : (
         <>
           {showFilters && (

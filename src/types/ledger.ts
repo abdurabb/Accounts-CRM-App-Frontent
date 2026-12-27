@@ -14,6 +14,8 @@ export type LedgerState = {
   search: string
   selectedCategoryId: string
   selectedLedgerId: string | null
+  pickLineId: string | null
+  confirmedPick: boolean
   categories: LedgerCategory[]
   ledgers: Ledger[]
 }

@@ -1,13 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import { selectAuth } from '../../redux/auth/authSlice'
 import { useAppSelector } from '../../redux/hooks'
-import { canSeeMenu, canSeeMenuItem, isDirectMenu, menus, type MenuIcon } from './menus'
+import {
+  canSeeMenu,
+  canSeeMenuItem,
+  isDirectMenu,
+  menus,
+  type MenuIcon,
+  type MenuItem,
+} from './menus'
 
 type SidebarProps = {
   open: boolean
   onClose: () => void
 }
+
+const menuTextClass = 'text-heading font-medium'
 
 const Sidebar = ({ open, onClose }: SidebarProps) => {
   const { pathname } = useLocation()
@@ -22,6 +32,21 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
   )?.id
   const firstGroupId = visibleMenus.find((menu) => !isDirectMenu(menu))?.id ?? null
   const [openId, setOpenId] = useState<string | null>(activeMenuId ?? firstGroupId)
+  const [openSectionKey, setOpenSectionKey] = useState<string | null>(null)
+
+  useEffect(() => {
+    setOpenSectionKey(null)
+  }, [pathname, openId])
+
+  useEffect(() => {
+    if (open) return
+    if (window.matchMedia('(max-width: 1023px)').matches) setOpenSectionKey(null)
+  }, [open])
+
+  const closeSidebar = () => {
+    setOpenSectionKey(null)
+    onClose()
+  }
 
   return (
     <>
@@ -30,7 +55,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
           type="button"
           className="fixed inset-x-0 top-16 bottom-12 z-30 bg-scrim/30 lg:hidden"
           aria-label="Close menu"
-          onClick={onClose}
+          onClick={closeSidebar}
         />
       )}
       <aside
@@ -45,9 +70,9 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                 <NavLink
                   key={menu.id}
                   to={menu.to}
-                  onClick={onClose}
+                  onClick={closeSidebar}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-heading font-semibold transition ${
+                    `flex items-center gap-3 rounded-xl px-3 py-2.5 ${menuTextClass} transition ${
                       isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                     }`
                   }
@@ -65,7 +90,7 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
               <div key={menu.id}>
                 <button
                   type="button"
-                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-heading font-semibold transition ${
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left ${menuTextClass} transition ${
                     isOpen || containsActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
                   }`}
                   aria-expanded={isOpen}
@@ -76,37 +101,34 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
                   <Chevron open={isOpen} />
                 </button>
                 {isOpen && menu.sections.length > 0 && (
-                  <div id={`menu-${menu.id}`} className="mt-1 mb-2 ml-3 space-y-2 border-l border-line pl-2">
+                  <div id={`menu-${menu.id}`} className="mt-1 mb-2 ml-3 space-y-0.5 border-l border-line pl-2">
                     {menu.sections.map((section, index) => {
                       const visibleItems = section.items.filter((item) => canSeeMenuItem(item, role))
                       if (visibleItems.length === 0) return null
 
-                      return (
-                        <div key={section.title ?? index}>
-                          {section.title && (
-                            <p className="px-3 pt-2 pb-1 text-size font-semibold tracking-[0.14em] text-label uppercase">
-                              {section.title}
-                            </p>
-                          )}
-                          <div className="space-y-0.5">
+                      if (!section.title) {
+                        return (
+                          <div key={index} className="space-y-0.5">
                             {visibleItems.map((item) => (
-                              <NavLink
-                                key={item.to}
-                                to={item.to}
-                                end
-                                onClick={onClose}
-                                className={({ isActive }) =>
-                                  `flex items-center gap-2.5 rounded-lg px-3 py-2 text-heading font-medium transition ${
-                                    isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
-                                  }`
-                                }
-                              >
-                                <ItemIcon name={item.icon} />
-                                {item.label}
-                              </NavLink>
+                              <MenuItemLink key={item.to} item={item} onNavigate={closeSidebar} />
                             ))}
                           </div>
-                        </div>
+                        )
+                      }
+
+                      const sectionKey = `${menu.id}:${section.title}`
+
+                      return (
+                        <SectionTitle
+                          key={sectionKey}
+                          title={section.title}
+                          items={visibleItems}
+                          pathname={pathname}
+                          open={openSectionKey === sectionKey}
+                          onOpen={() => setOpenSectionKey(sectionKey)}
+                          onClose={() => setOpenSectionKey((current) => (current === sectionKey ? null : current))}
+                          onNavigate={closeSidebar}
+                        />
                       )
                     })}
                   </div>
@@ -117,6 +139,145 @@ const Sidebar = ({ open, onClose }: SidebarProps) => {
         </nav>
       </aside>
     </>
+  )
+}
+
+function MenuItemLink({ item, onNavigate }: { item: MenuItem; onNavigate: () => void }) {
+  return (
+    <NavLink
+      to={item.to}
+      end
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        `flex items-center gap-2.5 rounded-lg px-3 py-2 ${menuTextClass} transition ${
+          isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
+        }`
+      }
+    >
+      <ItemIcon name={item.icon} />
+      {item.label}
+    </NavLink>
+  )
+}
+
+type SectionTitleProps = {
+  title: string
+  items: MenuItem[]
+  pathname: string
+  open: boolean
+  onOpen: () => void
+  onClose: () => void
+  onNavigate: () => void
+}
+
+function SectionTitle({ title, items, pathname, open, onOpen, onClose, onNavigate }: SectionTitleProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const flyoutRef = useRef<HTMLDivElement>(null)
+  const closeTimer = useRef<number | null>(null)
+  const [coords, setCoords] = useState({ top: 0, left: 0 })
+  const containsActive = items.some((item) => item.to === pathname)
+
+  const clearCloseTimer = () => {
+    if (closeTimer.current != null) {
+      window.clearTimeout(closeTimer.current)
+      closeTimer.current = null
+    }
+  }
+
+  const placeFlyout = () => {
+    const rect = triggerRef.current?.getBoundingClientRect()
+    if (!rect) return
+
+    const width = 240
+    const estimatedHeight = Math.min(items.length * 40 + 12, window.innerHeight - 80)
+    let top = rect.top
+    const maxTop = window.innerHeight - estimatedHeight - 56
+    if (top > maxTop) top = Math.max(68, maxTop)
+
+    let left = rect.right + 4
+    if (left + width > window.innerWidth - 8) {
+      left = Math.max(8, window.innerWidth - width - 8)
+    }
+
+    setCoords({ top, left })
+  }
+
+  const openFlyout = () => {
+    clearCloseTimer()
+    placeFlyout()
+    onOpen()
+  }
+
+  const scheduleClose = () => {
+    clearCloseTimer()
+    closeTimer.current = window.setTimeout(() => onClose(), 140)
+  }
+
+  useEffect(() => {
+    return () => clearCloseTimer()
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+
+    const update = () => placeFlyout()
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (triggerRef.current?.contains(target) || flyoutRef.current?.contains(target)) return
+      onClose()
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+
+    window.addEventListener('scroll', update, true)
+    window.addEventListener('resize', update)
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('scroll', update, true)
+      window.removeEventListener('resize', update)
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open, items.length])
+
+  return (
+    <div onMouseEnter={openFlyout} onMouseLeave={scheduleClose}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left ${menuTextClass} transition ${
+          open || containsActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
+        }`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => openFlyout()}
+        onFocus={openFlyout}
+      >
+        <span>{title}</span>
+        <RightChevron />
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={flyoutRef}
+            className="fixed z-[60] w-60 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg"
+            style={{ top: coords.top, left: coords.left }}
+            role="menu"
+            aria-label={title}
+            onMouseEnter={openFlyout}
+            onMouseLeave={scheduleClose}
+          >
+            <div className="max-h-[min(24rem,calc(100svh-8rem))] space-y-0.5 overflow-y-auto">
+              {items.map((item) => (
+                <MenuItemLink key={item.to} item={item} onNavigate={onNavigate} />
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
   )
 }
 
@@ -131,6 +292,21 @@ function Chevron({ open }: { open: boolean }) {
       aria-hidden="true"
     >
       <path d="M6 9l6 6 6-6" />
+    </svg>
+  )
+}
+
+function RightChevron() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path d="M9 6l6 6-6 6" />
     </svg>
   )
 }

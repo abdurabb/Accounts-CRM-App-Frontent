@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
 import { toast } from 'react-toastify'
-import { useAppSelector } from '../../redux/hooks'
-import { ALL_LEDGER_CATEGORY_ID, selectLedgerState } from '../../redux/ledger/ledgerSlice'
+import { useAppDispatch, useAppSelector } from '../../redux/hooks'
+import { clearLedgerPick, openLedgerPick, selectLedgerState } from '../../redux/ledger/ledgerSlice'
 import type { VoucherType } from '../../types/vouchers'
 
 const currencies = ['AED', 'USD', 'EUR', 'SAR', 'INR'] as const
-const lineCount = 8
 const GRID_COL_COUNT = 15
 
 export type SavedVoucher = {
@@ -94,7 +101,7 @@ function createLine(index: number, ty: VoucherLine['ty'] = ''): VoucherLine {
 }
 
 function createLines() {
-  return Array.from({ length: lineCount }, (_, index) => createLine(index, index === 0 ? 'D' : index === 1 ? 'C' : ''))
+  return [createLine(0, 'D'), createLine(1, 'C')]
 }
 
 function lineFigures(line: VoucherLine) {
@@ -143,7 +150,10 @@ const VoucherEntryForm = ({
   onCancel,
   onSave,
 }: VoucherEntryFormProps) => {
+  const dispatch = useAppDispatch()
   const ledgerState = useAppSelector(selectLedgerState)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const pendingFocusRow = useRef<number | null>(null)
   const [voucherType, setVoucherType] = useState('')
   const [voucherNo, setVoucherNo] = useState('')
   const [voucherDate, setVoucherDate] = useState(todayIsoDate)
@@ -151,15 +161,10 @@ const VoucherEntryForm = ({
   const [setupBill, setSetupBill] = useState(false)
   const [repeatAmount, setRepeatAmount] = useState(false)
   const [repeatDesc, setRepeatDesc] = useState(false)
-  const [pickingLineId, setPickingLineId] = useState<string | null>(null)
-  const [accountSearch, setAccountSearch] = useState('')
-  const [accountCategoryId, setAccountCategoryId] = useState(ALL_LEDGER_CATEGORY_ID)
 
-  useEffect(() => {
-    if (voucherTypes.length === 0) return
-    if (voucherTypes.some((type) => type.value === voucherType)) return
-    setVoucherType(preferredVoucherType(voucherTypes))
-  }, [voucherType, voucherTypes])
+  const selectedVoucherType = voucherTypes.some((type) => type.value === voucherType)
+    ? voucherType
+    : preferredVoucherType(voucherTypes)
 
   const totals = useMemo(() => {
     return lines.reduce(
@@ -175,37 +180,92 @@ const VoucherEntryForm = ({
   }, [lines])
 
   const difference = totals.debit - totals.credit
+  const pickedLedger =
+    ledgerState.confirmedPick && ledgerState.pickLineId && ledgerState.selectedLedgerId
+      ? ledgerState.ledgers.find((item) => item.id === ledgerState.selectedLedgerId)
+      : undefined
 
-  const pickerRows = useMemo(() => {
-    const query = accountSearch.trim().toLowerCase()
-    return ledgerState.ledgers.filter((ledger) => {
-      const inCategory =
-        accountCategoryId === ALL_LEDGER_CATEGORY_ID || ledger.categoryId === accountCategoryId
-      if (!inCategory) return false
-      if (!query) return true
-      return ledger.id.toLowerCase().includes(query) || ledger.name.toLowerCase().includes(query)
-    })
-  }, [accountCategoryId, accountSearch, ledgerState.ledgers])
+  if (pickedLedger && ledgerState.pickLineId) {
+    const lineId = ledgerState.pickLineId
+    const target = lines.find((line) => line.id === lineId)
+    if (target && (target.account !== pickedLedger.id || target.accountName !== pickedLedger.name)) {
+      setLines((current) =>
+        current.map((line) =>
+          line.id === lineId ? { ...line, account: pickedLedger.id, accountName: pickedLedger.name } : line,
+        ),
+      )
+    }
+  }
+
+  useEffect(() => {
+    if (!ledgerState.confirmedPick) return
+    dispatch(clearLedgerPick())
+  }, [dispatch, ledgerState.confirmedPick])
+
+  useEffect(() => {
+    if (pendingFocusRow.current == null || !gridRef.current) return
+    const row = pendingFocusRow.current
+    pendingFocusRow.current = null
+    focusGridCell(gridRef.current, row, 0)
+  }, [lines])
+
+  useLayoutEffect(() => {
+    const root = gridRef.current
+    if (!root) return
+
+    const syncRows = () => {
+      const headerHeight = root.querySelector('thead')?.getBoundingClientRect().height ?? 32
+      const rowHeight = root.querySelector('tbody tr')?.getBoundingClientRect().height ?? 33
+      const nextCount = Math.max(2, Math.floor((root.clientHeight - headerHeight) / Math.max(rowHeight, 1)))
+      setLines((current) => {
+        if (current.length >= nextCount) return current
+        return [
+          ...current,
+          ...Array.from({ length: nextCount - current.length }, (_, index) => createLine(current.length + index)),
+        ]
+      })
+    }
+
+    syncRows()
+    const observer = new ResizeObserver(syncRows)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [lines.length])
 
   const updateLine = (id: string, patch: Partial<VoucherLine>) => {
     setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)))
   }
 
-  const pickAccount = (lineId: string) => {
-    setAccountSearch('')
-    setAccountCategoryId(ALL_LEDGER_CATEGORY_ID)
-    setPickingLineId(lineId)
+  const clearLine = (index: number) => {
+    const nextLength = lines.length <= 1 ? 1 : lines.length - 1
+    pendingFocusRow.current = Math.min(index, nextLength - 1)
+    setLines((current) => {
+      if (current.length <= 1) return [createLine(0, 'D')]
+      return current.filter((_, lineIndex) => lineIndex !== index)
+    })
   }
 
-  const applyAccount = (account: string, accountName: string) => {
-    if (!pickingLineId) return
-    updateLine(pickingLineId, { account, accountName })
-    setPickingLineId(null)
+  const pickAccount = (lineId: string) => {
+    dispatch(openLedgerPick(lineId))
+  }
+
+  const focusLineStart = (row: number) => {
+    requestAnimationFrame(() => {
+      if (gridRef.current) focusGridCell(gridRef.current, row, 0)
+    })
   }
 
   const addLine = () => {
+    const lastFilledIndex = lines.reduce((last, line, index) => (lineHasValue(line) ? index : last), -1)
+    const nextIndex = lastFilledIndex + 1
+    if (nextIndex < lines.length) {
+      focusLineStart(nextIndex)
+      return
+    }
+
+    pendingFocusRow.current = lines.length
     setLines((current) => {
-      const lastFilled = [...current].reverse().find(lineHasValue)
+      const lastFilled = lastFilledIndex >= 0 ? current[lastFilledIndex] : undefined
       const next = createLine(current.length, lastFilled?.ty === 'D' ? 'C' : 'D')
       if (repeatAmount && lastFilled) next.amount = lastFilled.amount
       if (repeatDesc && lastFilled) {
@@ -216,8 +276,19 @@ const VoucherEntryForm = ({
     })
   }
 
+  const goToNextLine = (row: number) => {
+    const nextRow = row + 1
+    if (nextRow < lines.length) {
+      pendingFocusRow.current = nextRow
+      if (gridRef.current) focusGridCell(gridRef.current, nextRow, 0)
+      pendingFocusRow.current = null
+      return
+    }
+    addLine()
+  }
+
   const handleGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (pickingLineId) return
+    if (ledgerState.isOpen) return
     const target = event.target
     if (!(target instanceof HTMLElement) || target.dataset.gridCell !== 'true') return
 
@@ -249,15 +320,14 @@ const VoucherEntryForm = ({
 
     if (event.key === 'Enter' && (isInput || isSelect)) {
       event.preventDefault()
-      const nextRow = row + 1
-      if (nextRow < lines.length) focusGridCell(grid, nextRow, col)
+      goToNextLine(row)
     }
   }
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const usedLines = lines.filter(lineHasValue)
-    if (!voucherType) {
+    if (!selectedVoucherType) {
       toast.error('Select a voucher type.')
       return
     }
@@ -282,7 +352,7 @@ const VoucherEntryForm = ({
     onSave({
       date: voucherDate,
       voucherNo: voucherNo.trim(),
-      type: voucherType,
+      type: selectedVoucherType,
       account: firstLine.accountName || firstLine.account || '—',
       narration: firstLine.description || firstLine.reference || '—',
       debit: totals.debit,
@@ -292,7 +362,7 @@ const VoucherEntryForm = ({
 
   return (
     <form
-      className="mt-3 overflow-hidden rounded-2xl border border-line bg-surface text-size"
+      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface text-size"
       noValidate
       onSubmit={handleSave}
       onKeyDown={(event) => {
@@ -303,11 +373,11 @@ const VoucherEntryForm = ({
         event.preventDefault()
       }}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-accent px-2.5 py-1.5 text-white">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 bg-accent px-2.5 py-1.5 text-white">
         <label className="flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 text-size font-semibold tracking-wide uppercase">Type</span>
           <select
-            value={voucherType}
+            value={selectedVoucherType}
             onChange={(event) => setVoucherType(event.target.value)}
             className={`${headerFieldClass} min-w-[8.5rem] font-semibold`}
             disabled={typesLoading || voucherTypes.length === 0}
@@ -345,11 +415,11 @@ const VoucherEntryForm = ({
         
       </div>
 
-      <div className="overflow-x-auto" onKeyDown={handleGridKeyDown}>
+      <div ref={gridRef} className="min-h-0 flex-1 overflow-auto bg-surface" onKeyDown={handleGridKeyDown}>
         <table className="w-full min-w-[1480px] border-collapse text-left text-size">
           <thead className="sticky top-0 bg-ink-soft text-white">
             <tr>
-              <th className="w-8 px-1 py-1.5" />
+              <th className="w-10 px-1 py-1.5" />
               <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Account</th>
               <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Account Name</th>
               <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Reference</th>
@@ -379,7 +449,16 @@ const VoucherEntryForm = ({
                   key={line.id}
                   className={`border-b border-line-soft ${index % 2 === 0 ? 'bg-stripe' : 'bg-surface'}`}
                 >
-                  <td className="px-1 py-0.5 text-center text-muted">{filled ? '✎' : ''}</td>
+                  <td className="px-1 py-0.5 text-center">
+                    <button
+                      type="button"
+                      className="rounded px-1 text-size font-semibold text-danger hover:bg-danger-soft"
+                      aria-label={`Clear row ${index + 1}`}
+                      onClick={() => clearLine(index)}
+                    >
+                      ×
+                    </button>
+                  </td>
                   <td className="min-w-[8.5rem] border-l border-line-soft px-1">
                     <div className="flex items-center gap-1">
                       <input
@@ -571,7 +650,7 @@ const VoucherEntryForm = ({
         </table>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-line px-2.5 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:px-3">
+      <div className="flex shrink-0 flex-col gap-2 border-t border-line px-2.5 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:px-3">
         <div className="flex items-center gap-2">
           <span className="rounded-md bg-soft px-2 py-1 text-size font-semibold text-accent-ink">Total debit</span>
           <span className="min-w-16 text-size font-semibold text-accent">{formatAmount(totals.debit)}</span>
@@ -624,7 +703,7 @@ const VoucherEntryForm = ({
         </button>
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-line bg-stripe px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-3">
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-stripe px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-3">
         <button
           type="button"
           className={`${actionButtonClass} border border-field bg-surface text-ink hover:bg-hover`}
@@ -650,90 +729,6 @@ const VoucherEntryForm = ({
         </div>
       </div>
 
-      {pickingLineId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-overlay/40 p-3 sm:p-6">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="voucher-account-title"
-            className="flex h-[min(36rem,90svh)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b border-line bg-accent px-4 py-3 text-white">
-              <h2 id="voucher-account-title" className="text-heading font-normal">
-                Select account
-              </h2>
-              <button
-                type="button"
-                className="rounded-lg px-2 py-1 text-size font-semibold hover:bg-white/15"
-                onClick={() => setPickingLineId(null)}
-              >
-                Close
-              </button>
-            </div>
-            <div className="flex min-h-0 flex-1">
-              <aside className="w-36 shrink-0 overflow-y-auto border-r border-line bg-stripe sm:w-44">
-                {ledgerState.categories.map((category) => (
-                  <button
-                    key={category.id}
-                    type="button"
-                    className={`block w-full px-3 py-2 text-left text-size ${
-                      accountCategoryId === category.id
-                        ? 'bg-soft font-semibold text-ink'
-                        : 'text-ink-soft hover:bg-hover'
-                    }`}
-                    onClick={() => setAccountCategoryId(category.id)}
-                  >
-                    {category.name}
-                  </button>
-                ))}
-              </aside>
-              <div className="flex min-w-0 flex-1 flex-col">
-                <div className="border-b border-line px-3 py-2.5">
-                  <input
-                    value={accountSearch}
-                    onChange={(event) => setAccountSearch(event.target.value)}
-                    placeholder="Search"
-                    aria-label="Search accounts"
-                    autoFocus
-                    className="h-10 w-full rounded-xl border border-field bg-surface px-3.5 text-size outline-none focus:border-accent focus:ring-4 focus:ring-accent/10"
-                  />
-                </div>
-                <div className="min-h-0 flex-1 overflow-auto">
-                  <table className="w-full text-left">
-                    <thead className="sticky top-0 border-b border-line bg-stripe text-heading tracking-[0.12em] text-label uppercase">
-                      <tr>
-                        <th className="px-4 py-2 font-semibold whitespace-nowrap">Account</th>
-                        <th className="px-4 py-2 font-semibold">Description</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pickerRows.length === 0 && (
-                        <tr>
-                          <td colSpan={2} className="px-4 py-8 text-muted">
-                            No accounts match this search.
-                          </td>
-                        </tr>
-                      )}
-                      {pickerRows.map((ledger, index) => (
-                        <tr
-                          key={ledger.id}
-                          className={`cursor-pointer border-b border-line-soft last:border-0 ${
-                            index % 2 === 0 ? 'bg-stripe hover:bg-hover' : 'bg-surface hover:bg-hover'
-                          }`}
-                          onClick={() => applyAccount(ledger.id, ledger.name)}
-                        >
-                          <td className="px-4 py-2 font-semibold whitespace-nowrap">{ledger.id}</td>
-                          <td className="px-4 py-2 text-muted">{ledger.name}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </form>
   )
 }

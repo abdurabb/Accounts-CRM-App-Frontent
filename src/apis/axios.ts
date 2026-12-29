@@ -101,10 +101,15 @@ export const apiService = {
     }
   },
 
-  async delete<T = unknown>(endpoint: string) {
+  async delete<T = unknown>(endpoint: string, data?: unknown) {
     try {
       const token = getAuthToken();
-      const response = await api.delete<T>(endpoint, token ? authConfig(token) : undefined);
+      const config: AxiosRequestConfig = token ? { ...authConfig(token) } : {};
+      if (data !== undefined) config.data = data;
+      const response = await api.delete<T>(
+        endpoint,
+        token || data !== undefined ? config : undefined,
+      );
       return response.data;
     } catch (error) {
       handleApiError(error);

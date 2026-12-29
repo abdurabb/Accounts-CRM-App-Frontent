@@ -9,6 +9,7 @@ import EmployeeDetails from './pages/employees/EmployeeDetails'
 import Employees from './pages/employees/Employees'
 import MenuScreen from './pages/MenuScreen'
 import VoucherAnalysis from './pages/accounts/VoucherAnalysis'
+import GlCreation from './pages/accounts/GlCreation'
 import { menuScreenRoles, mainAccountRoles } from './components/navbar/menus'
 
 function App() {
@@ -38,6 +39,7 @@ function App() {
               </Route>
               <Route element={<LoggedInRoute roles={mainAccountRoles} />}>
                 <Route path="/accounts/journal-voucher" element={<VoucherAnalysis />} />
+                <Route path="/accounts/gl-creation" element={<GlCreation />} />
               </Route>
               <Route element={<LoggedInRoute roles={menuScreenRoles} redirectTo="/employees" />}>
                 <Route path="*" element={<MenuScreen />} />

@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +13,7 @@ import type { VoucherType } from '../../types/vouchers'
 
 const currencies = ['AED', 'USD', 'EUR', 'SAR', 'INR'] as const
 const GRID_COL_COUNT = 15
+const MIN_ROWS = 3
 
 export type SavedVoucher = {
   date: string
@@ -27,11 +27,13 @@ export type SavedVoucher = {
 
 type VoucherLine = {
   id: string
+  enabled: boolean
   account: string
   accountName: string
+  accountLocked: boolean
   reference: string
   description: string
-  ty: '' | 'D' | 'C'
+  ty: 'D' | 'C'
   amount: string
   currency: (typeof currencies)[number]
   rate: string
@@ -53,11 +55,18 @@ type VoucherEntryFormProps = {
 }
 
 const headerFieldClass =
-  'h-7 min-w-0 rounded-md border border-white/35 bg-surface px-1.5 text-size text-ink outline-none focus:border-white focus:ring-2 focus:ring-white/25'
+  'h-8 min-w-0 border border-white/35 bg-surface px-2.5 text-size text-ink outline-none focus:border-white focus:ring-2 focus:ring-white/25'
 const cellClass =
-  'h-8 w-full min-w-0 bg-transparent px-1.5 text-size outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-accent'
-const actionButtonClass = 'rounded-lg px-2 py-1 text-size font-semibold whitespace-nowrap'
-const gridCellProps = (row: number, col: number) => ({
+  'h-10 w-full min-w-0 bg-transparent px-2.5 text-size outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-accent disabled:cursor-not-allowed'
+const lockedCellClass = `${cellClass} cursor-default text-ink-soft`
+const actionButtonClass =
+  'min-w-20 border px-4 py-1.5 text-size font-semibold whitespace-nowrap transition-colors disabled:opacity-50'
+const thClass = 'border-l border-white/15 px-2.5 py-2.5 font-semibold whitespace-nowrap'
+const tdClass = 'border-l border-line'
+const computedClass = `${tdClass} bg-soft/40 px-2.5 text-right tabular-nums`
+const checkboxClass = 'size-4 cursor-pointer align-middle accent-accent disabled:cursor-not-allowed'
+const gridCellProps = (row: number, col: number, disabled = false) => ({
+  disabled,
   'data-grid-cell': 'true',
   'data-grid-row': String(row),
   'data-grid-col': String(col),
@@ -79,14 +88,16 @@ function formatAmount(value: number) {
   return value.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function createLine(index: number, ty: VoucherLine['ty'] = ''): VoucherLine {
+function createLine(index: number, enabled = false): VoucherLine {
   return {
     id: `line-${index}-${crypto.randomUUID()}`,
+    enabled,
     account: '',
     accountName: '',
+    accountLocked: false,
     reference: '',
     description: '',
-    ty,
+    ty: 'D',
     amount: '',
     currency: 'AED',
     rate: '1',
@@ -101,7 +112,7 @@ function createLine(index: number, ty: VoucherLine['ty'] = ''): VoucherLine {
 }
 
 function createLines() {
-  return [createLine(0, 'D'), createLine(1, 'C')]
+  return Array.from({ length: MIN_ROWS }, (_, index) => createLine(index))
 }
 
 function lineFigures(line: VoucherLine) {
@@ -114,8 +125,12 @@ function lineFigures(line: VoucherLine) {
   return { amount, fcAmount, vatAmt, total }
 }
 
+function lineIsComplete(line: VoucherLine) {
+  return Boolean((line.account.trim() || line.accountName.trim()) && parseAmount(line.amount) > 0)
+}
+
 function lineHasValue(line: VoucherLine) {
-  return Boolean(line.account || line.accountName || line.reference || line.description || line.amount)
+  return line.enabled && Boolean(line.account || line.accountName || line.reference || line.description || line.amount)
 }
 
 function preferredVoucherType(types: VoucherType[]) {
@@ -136,7 +151,7 @@ function focusGridCell(root: HTMLElement, row: number, col: number) {
 function shouldLeaveInput(input: HTMLInputElement, key: 'ArrowLeft' | 'ArrowRight') {
   const start = input.selectionStart
   const end = input.selectionEnd
-  if (start === null || end === null) return true
+  if (input.readOnly || start === null || end === null) return true
   const allSelected = start === 0 && end === input.value.length && input.value.length > 0
   if (allSelected) return true
   if (key === 'ArrowLeft') return start === 0 && end === 0
@@ -158,6 +173,7 @@ const VoucherEntryForm = ({
   const [voucherNo, setVoucherNo] = useState('')
   const [voucherDate, setVoucherDate] = useState(todayIsoDate)
   const [lines, setLines] = useState(createLines)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [setupBill, setSetupBill] = useState(false)
   const [repeatAmount, setRepeatAmount] = useState(false)
   const [repeatDesc, setRepeatDesc] = useState(false)
@@ -169,7 +185,7 @@ const VoucherEntryForm = ({
   const totals = useMemo(() => {
     return lines.reduce(
       (sum, line) => {
-        if (!lineHasValue(line) || (line.ty !== 'D' && line.ty !== 'C')) return sum
+        if (!lineHasValue(line)) return sum
         const total = lineFigures(line).total
         if (line.ty === 'D') sum.debit += total
         else sum.credit += total
@@ -180,6 +196,9 @@ const VoucherEntryForm = ({
   }, [lines])
 
   const difference = totals.debit - totals.credit
+  const enabledLines = lines.filter((line) => line.enabled)
+  const allSelected = enabledLines.length > 0 && selectedIds.length === enabledLines.length
+  const someSelected = selectedIds.length > 0 && !allSelected
   const pickedLedger =
     ledgerState.confirmedPick && ledgerState.pickLineId && ledgerState.selectedLedgerId
       ? ledgerState.ledgers.find((item) => item.id === ledgerState.selectedLedgerId)
@@ -188,10 +207,15 @@ const VoucherEntryForm = ({
   if (pickedLedger && ledgerState.pickLineId) {
     const lineId = ledgerState.pickLineId
     const target = lines.find((line) => line.id === lineId)
-    if (target && (target.account !== pickedLedger.id || target.accountName !== pickedLedger.name)) {
+    if (
+      target &&
+      (!target.accountLocked || target.account !== pickedLedger.id || target.accountName !== pickedLedger.name)
+    ) {
       setLines((current) =>
         current.map((line) =>
-          line.id === lineId ? { ...line, account: pickedLedger.id, accountName: pickedLedger.name } : line,
+          line.id === lineId
+            ? { ...line, account: pickedLedger.id, accountName: pickedLedger.name, accountLocked: true }
+            : line,
         ),
       )
     }
@@ -209,79 +233,67 @@ const VoucherEntryForm = ({
     focusGridCell(gridRef.current, row, 0)
   }, [lines])
 
-  useLayoutEffect(() => {
-    const root = gridRef.current
-    if (!root) return
-
-    const syncRows = () => {
-      const headerHeight = root.querySelector('thead')?.getBoundingClientRect().height ?? 32
-      const rowHeight = root.querySelector('tbody tr')?.getBoundingClientRect().height ?? 33
-      const nextCount = Math.max(2, Math.floor((root.clientHeight - headerHeight) / Math.max(rowHeight, 1)))
-      setLines((current) => {
-        if (current.length >= nextCount) return current
-        return [
-          ...current,
-          ...Array.from({ length: nextCount - current.length }, (_, index) => createLine(current.length + index)),
-        ]
-      })
-    }
-
-    syncRows()
-    const observer = new ResizeObserver(syncRows)
-    observer.observe(root)
-    return () => observer.disconnect()
-  }, [lines.length])
-
   const updateLine = (id: string, patch: Partial<VoucherLine>) => {
     setLines((current) => current.map((line) => (line.id === id ? { ...line, ...patch } : line)))
   }
 
-  const clearLine = (index: number) => {
-    const nextLength = lines.length <= 1 ? 1 : lines.length - 1
-    pendingFocusRow.current = Math.min(index, nextLength - 1)
+  const toggleSelected = (id: string) => {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    )
+  }
+
+  const toggleSelectAll = () => {
+    setSelectedIds(allSelected ? [] : enabledLines.map((line) => line.id))
+  }
+
+  const deleteSelected = () => {
     setLines((current) => {
-      if (current.length <= 1) return [createLine(0, 'D')]
-      return current.filter((_, lineIndex) => lineIndex !== index)
+      const remaining = current.filter((line) => !selectedIds.includes(line.id))
+      while (remaining.length < MIN_ROWS) remaining.push(createLine(remaining.length))
+      return remaining
     })
+    setSelectedIds([])
   }
 
   const pickAccount = (lineId: string) => {
     dispatch(openLedgerPick(lineId))
   }
 
-  const focusLineStart = (row: number) => {
+  const focusLineStart = (row: number, col = 0) => {
     requestAnimationFrame(() => {
-      if (gridRef.current) focusGridCell(gridRef.current, row, 0)
+      if (gridRef.current) focusGridCell(gridRef.current, row, col)
     })
   }
 
   const addLine = () => {
-    const lastFilledIndex = lines.reduce((last, line, index) => (lineHasValue(line) ? index : last), -1)
-    const nextIndex = lastFilledIndex + 1
-    if (nextIndex < lines.length) {
-      focusLineStart(nextIndex)
+    const lastIndex = lines.findLastIndex((line) => line.enabled)
+    const last = lastIndex >= 0 ? lines[lastIndex] : undefined
+
+    if (last && !lineIsComplete(last)) {
+      toast.error(`Enter the account and amount for row ${lastIndex + 1}.`)
+      const hasAccount = Boolean(last.account.trim() || last.accountName.trim())
+      focusLineStart(lastIndex, hasAccount ? 5 : 0)
       return
     }
 
-    pendingFocusRow.current = lines.length
+    const nextIndex = lastIndex + 1
+    pendingFocusRow.current = nextIndex
     setLines((current) => {
-      const lastFilled = lastFilledIndex >= 0 ? current[lastFilledIndex] : undefined
-      const next = createLine(current.length, lastFilled?.ty === 'D' ? 'C' : 'D')
-      if (repeatAmount && lastFilled) next.amount = lastFilled.amount
-      if (repeatDesc && lastFilled) {
-        next.description = lastFilled.description
-        next.reference = lastFilled.reference
+      const next = { ...(current[nextIndex] ?? createLine(nextIndex)), enabled: true }
+      if (repeatAmount && last) next.amount = last.amount
+      if (repeatDesc && last) {
+        next.description = last.description
+        next.reference = last.reference
       }
-      return [...current, next]
+      return [...current.slice(0, nextIndex), next, ...current.slice(nextIndex + 1)]
     })
   }
 
   const goToNextLine = (row: number) => {
     const nextRow = row + 1
-    if (nextRow < lines.length) {
-      pendingFocusRow.current = nextRow
+    if (lines[nextRow]?.enabled) {
       if (gridRef.current) focusGridCell(gridRef.current, nextRow, 0)
-      pendingFocusRow.current = null
       return
     }
     addLine()
@@ -304,7 +316,7 @@ const VoucherEntryForm = ({
       if (isSelect) return
       event.preventDefault()
       const nextRow = event.key === 'ArrowDown' ? row + 1 : row - 1
-      if (nextRow < 0 || nextRow >= lines.length) return
+      if (!lines[nextRow]?.enabled) return
       focusGridCell(grid, nextRow, col)
       return
     }
@@ -318,7 +330,7 @@ const VoucherEntryForm = ({
       return
     }
 
-    if (event.key === 'Enter' && (isInput || isSelect)) {
+    if (event.key === 'Enter') {
       event.preventDefault()
       goToNextLine(row)
     }
@@ -362,7 +374,7 @@ const VoucherEntryForm = ({
 
   return (
     <form
-      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface text-size"
+      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden border border-field shadow-sm bg-surface text-size"
       noValidate
       onSubmit={handleSave}
       onKeyDown={(event) => {
@@ -373,7 +385,7 @@ const VoucherEntryForm = ({
         event.preventDefault()
       }}
     >
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 bg-accent px-2.5 py-1.5 text-white">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 bg-accent px-4 py-3 text-white">
         <label className="flex min-w-0 items-center gap-1.5">
           <span className="shrink-0 text-size font-semibold tracking-wide uppercase">Type</span>
           <select
@@ -399,7 +411,7 @@ const VoucherEntryForm = ({
             onChange={(event) => setVoucherNo(event.target.value)}
             placeholder="Enter no"
             aria-label="Voucher number"
-            className={`${headerFieldClass} w-24 text-center font-semibold`}
+            className={`${headerFieldClass} w-28 text-center font-semibold`}
           />
         </label>
         <label className="flex items-center gap-1.5">
@@ -412,301 +424,351 @@ const VoucherEntryForm = ({
             className={`${headerFieldClass} w-[9.5rem]`}
           />
         </label>
-        
       </div>
 
-      <div ref={gridRef} className="min-h-0 flex-1 overflow-auto bg-surface" onKeyDown={handleGridKeyDown}>
-        <table className="w-full min-w-[1480px] border-collapse text-left text-size">
-          <thead className="sticky top-0 bg-ink-soft text-white">
-            <tr>
-              <th className="w-10 px-1 py-1.5" />
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Account</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Account Name</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Reference</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Description</th>
-              <th className="px-2.5 py-1.5 font-semibold whitespace-nowrap">TY</th>
-              <th className="px-2.5 py-1.5 text-right font-semibold whitespace-nowrap">Amount</th>
-              <th className="px-2.5 py-1.5 font-semibold whitespace-nowrap">Cur</th>
-              <th className="px-2.5 py-1.5 text-right font-semibold whitespace-nowrap">Rate</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap">FC Amount</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap">Vat%</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap">Total</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold whitespace-nowrap">VatAmt</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Chq No</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Chq Date</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Bank</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Pdc Acc</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">JobCode</th>
-              <th className="px-1.5 py-1.5 font-semibold whitespace-nowrap">Trn</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.map((line, index) => {
-              const figures = lineFigures(line)
-              const filled = lineHasValue(line)
-              return (
-                <tr
-                  key={line.id}
-                  className={`border-b border-line-soft ${index % 2 === 0 ? 'bg-stripe' : 'bg-surface'}`}
-                >
-                  <td className="px-1 py-0.5 text-center">
-                    <button
-                      type="button"
-                      className="rounded px-1 text-size font-semibold text-danger hover:bg-danger-soft"
-                      aria-label={`Clear row ${index + 1}`}
-                      onClick={() => clearLine(index)}
-                    >
-                      ×
-                    </button>
-                  </td>
-                  <td className="min-w-[8.5rem] border-l border-line-soft px-1">
-                    <div className="flex items-center gap-1">
+      <div className="flex min-h-0 flex-1 flex-col bg-stripe/40 p-3 sm:p-4">
+        <div
+          ref={gridRef}
+          className="max-h-full min-h-0 overflow-auto border border-field bg-surface"
+          onKeyDown={handleGridKeyDown}
+        >
+          <table className="w-full min-w-[1600px] border-collapse text-left text-size">
+            <thead className="sticky top-0 z-10 bg-ink-soft text-white">
+              <tr>
+                <th className="w-11 px-2.5 py-2.5 text-center">
+                  <input
+                    type="checkbox"
+                    className={checkboxClass}
+                    checked={allSelected}
+                    ref={(input) => {
+                      if (input) input.indeterminate = someSelected
+                    }}
+                    disabled={enabledLines.length === 0}
+                    onChange={toggleSelectAll}
+                    aria-label="Select all rows"
+                  />
+                </th>
+                <th className={thClass}>Account</th>
+                <th className={thClass}>Account Name</th>
+                <th className={thClass}>Reference</th>
+                <th className={thClass}>Description</th>
+                <th className={`${thClass} text-center`}>TY</th>
+                <th className={`${thClass} text-right`}>Amount</th>
+                <th className={thClass}>Cur</th>
+                <th className={`${thClass} text-right`}>Rate</th>
+                <th className={`${thClass} text-right`}>FC Amount</th>
+                <th className={`${thClass} text-right`}>Vat%</th>
+                <th className={`${thClass} text-right`}>Total</th>
+                <th className={`${thClass} text-right`}>VatAmt</th>
+                <th className={thClass}>Chq No</th>
+                <th className={thClass}>Chq Date</th>
+                <th className={thClass}>Bank</th>
+                <th className={thClass}>Pdc Acc</th>
+                <th className={thClass}>JobCode</th>
+                <th className={thClass}>Trn</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lines.map((line, index) => {
+                const figures = lineFigures(line)
+                const filled = lineHasValue(line)
+                const disabled = !line.enabled
+                const selected = selectedIds.includes(line.id)
+                const cell = (col: number) => gridCellProps(index, col, disabled)
+                return (
+                  <tr
+                    key={line.id}
+                    className={`border-b border-line last:border-b-0 ${
+                      disabled
+                        ? 'bg-stripe/60 text-muted [&>td]:opacity-50'
+                        : selected
+                          ? 'bg-hover'
+                          : index % 2 === 0
+                            ? 'bg-surface'
+                            : 'bg-stripe/50'
+                    }`}
+                  >
+                    <td className="px-2.5 text-center">
                       <input
-                        value={line.account}
-                        onChange={(event) => updateLine(line.id, { account: event.target.value })}
-                        className={cellClass}
-                        aria-label={`Account ${index + 1}`}
-                        {...gridCellProps(index, 0)}
+                        type="checkbox"
+                        className={checkboxClass}
+                        checked={selected}
+                        disabled={disabled}
+                        onChange={() => toggleSelected(line.id)}
+                        aria-label={`Select row ${index + 1}`}
                       />
+                    </td>
+                    <td className={`${tdClass} min-w-[10rem] ${line.accountLocked ? 'bg-soft/40' : ''}`}>
+                      <div className="flex items-center pr-1.5">
+                        <input
+                          value={line.account}
+                          onChange={(event) => updateLine(line.id, { account: event.target.value })}
+                          readOnly={line.accountLocked}
+                          className={line.accountLocked ? lockedCellClass : cellClass}
+                          aria-label={`Account ${index + 1}`}
+                          {...cell(0)}
+                        />
+                        <button
+                          type="button"
+                          className="h-7 w-7 shrink-0 border border-field text-size font-semibold text-accent enabled:hover:bg-hover"
+                          aria-label={`Pick account for line ${index + 1}`}
+                          disabled={disabled}
+                          onClick={() => pickAccount(line.id)}
+                        >
+                          …
+                        </button>
+                      </div>
+                    </td>
+                    <td className={`${tdClass} min-w-[14rem] ${line.accountLocked ? 'bg-soft/40' : ''}`}>
+                      <input
+                        value={line.accountName}
+                        onChange={(event) => updateLine(line.id, { accountName: event.target.value })}
+                        readOnly={line.accountLocked}
+                        className={line.accountLocked ? lockedCellClass : cellClass}
+                        aria-label={`Account name ${index + 1}`}
+                        {...cell(1)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[9rem]`}>
+                      <input
+                        value={line.reference}
+                        onChange={(event) => updateLine(line.id, { reference: event.target.value })}
+                        className={cellClass}
+                        aria-label={`Reference ${index + 1}`}
+                        {...cell(2)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[14rem]`}>
+                      <input
+                        value={line.description}
+                        onChange={(event) => updateLine(line.id, { description: event.target.value })}
+                        className={cellClass}
+                        aria-label={`Description ${index + 1}`}
+                        {...cell(3)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[4.75rem] p-1`}>
                       <button
                         type="button"
-                        className="shrink-0 rounded px-1 text-size font-semibold text-accent hover:bg-hover"
-                        aria-label={`Pick account for line ${index + 1}`}
-                        onClick={() => pickAccount(line.id)}
+                        onClick={() => updateLine(line.id, { ty: line.ty === 'D' ? 'C' : 'D' })}
+                        className={`flex h-8 w-full items-center justify-between gap-1.5 px-2 text-size font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+                          line.ty === 'D' ? 'bg-accent enabled:hover:bg-accent-hover' : 'bg-danger enabled:hover:bg-danger-hover'
+                        }`}
+                        aria-label={`Type ${index + 1}: ${line.ty}`}
+                        title="Click to switch between D and C"
+                        {...cell(4)}
                       >
-                        …
+                        <span>{line.ty}</span>
+                        <svg viewBox="0 0 20 20" fill="currentColor" className="size-4 shrink-0" aria-hidden="true">
+                          <path
+                            fillRule="evenodd"
+                            d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
                       </button>
-                    </div>
-                  </td>
-                  <td className="min-w-[14rem] border-l border-line-soft">
-                    <input
-                      value={line.accountName}
-                      onChange={(event) => updateLine(line.id, { accountName: event.target.value })}
-                      className={cellClass}
-                      aria-label={`Account name ${index + 1}`}
-                      {...gridCellProps(index, 1)}
-                    />
-                  </td>
-                  <td className="min-w-[9rem] border-l border-line-soft">
-                    <input
-                      value={line.reference}
-                      onChange={(event) => updateLine(line.id, { reference: event.target.value })}
-                      className={cellClass}
-                      aria-label={`Reference ${index + 1}`}
-                      {...gridCellProps(index, 2)}
-                    />
-                  </td>
-                  <td className="min-w-[14rem] border-l border-line-soft">
-                    <input
-                      value={line.description}
-                      onChange={(event) => updateLine(line.id, { description: event.target.value })}
-                      className={cellClass}
-                      aria-label={`Description ${index + 1}`}
-                      {...gridCellProps(index, 3)}
-                    />
-                  </td>
-                  <td className="min-w-[4.25rem] border-l border-line-soft px-1">
-                    <select
-                      value={line.ty}
-                      onChange={(event) => updateLine(line.id, { ty: event.target.value as VoucherLine['ty'] })}
-                      className={`h-8 w-full px-1.5 text-center text-size font-bold text-white outline-none focus:ring-1 focus:ring-inset focus:ring-white ${
-                        line.ty === 'D' ? 'bg-accent' : line.ty === 'C' ? 'bg-danger' : 'bg-muted'
-                      }`}
-                      aria-label={`Type ${index + 1}`}
-                      {...gridCellProps(index, 4)}
-                    >
-                      <option value="" className="bg-surface text-ink">
-                        —
-                      </option>
-                      <option value="D" className="bg-accent text-white">
-                        D
-                      </option>
-                      <option value="C" className="bg-danger text-white">
-                        C
-                      </option>
-                    </select>
-                  </td>
-                  <td className="min-w-[7.5rem] border-l border-line-soft px-1">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={line.amount}
-                      onChange={(event) => updateLine(line.id, { amount: event.target.value })}
-                      className={`${cellClass} px-2 text-right`}
-                      aria-label={`Amount ${index + 1}`}
-                      {...gridCellProps(index, 5)}
-                    />
-                  </td>
-                  <td className="min-w-[5.75rem] border-l border-line-soft px-1">
-                    <select
-                      value={line.currency}
-                      onChange={(event) =>
-                        updateLine(line.id, { currency: event.target.value as (typeof currencies)[number] })
-                      }
-                      className={`${cellClass} px-2 text-center`}
-                      aria-label={`Currency ${index + 1}`}
-                      {...gridCellProps(index, 6)}
-                    >
-                      {currencies.map((currency) => (
-                        <option key={currency} value={currency}>
-                          {currency}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="min-w-[5.5rem] border-l border-line-soft px-1">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.0001"
-                      value={line.rate}
-                      onChange={(event) => updateLine(line.id, { rate: event.target.value })}
-                      className={`${cellClass} px-2 text-right`}
-                      aria-label={`Rate ${index + 1}`}
-                      {...gridCellProps(index, 7)}
-                    />
-                  </td>
-                  <td className="min-w-[6.5rem] border-l border-line-soft bg-soft/60 px-2 text-right">
-                    {filled && line.amount ? formatAmount(figures.fcAmount) : ''}
-                  </td>
-                  <td className="w-16 border-l border-line-soft bg-yellow-100">
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={line.vatPercent}
-                      onChange={(event) => updateLine(line.id, { vatPercent: event.target.value })}
-                      className={`${cellClass} text-right`}
-                      aria-label={`VAT percent ${index + 1}`}
-                      {...gridCellProps(index, 8)}
-                    />
-                  </td>
-                  <td className="min-w-[6.5rem] border-l border-line-soft px-2 text-right">
-                    {filled && line.amount ? formatAmount(figures.total) : ''}
-                  </td>
-                  <td className="min-w-[6rem] border-l border-line-soft px-2 text-right">
-                    {filled && line.amount && figures.vatAmt ? formatAmount(figures.vatAmt) : ''}
-                  </td>
-                  <td className="min-w-[6rem] border-l border-line-soft">
-                    <input
-                      value={line.chqNo}
-                      onChange={(event) => updateLine(line.id, { chqNo: event.target.value })}
-                      className={cellClass}
-                      aria-label={`Cheque number ${index + 1}`}
-                      {...gridCellProps(index, 9)}
-                    />
-                  </td>
-                  <td className="min-w-[8.5rem] border-l border-line-soft">
-                    <input
-                      type="date"
-                      value={line.chqDate}
-                      onChange={(event) => updateLine(line.id, { chqDate: event.target.value })}
-                      className={cellClass}
-                      aria-label={`Cheque date ${index + 1}`}
-                      {...gridCellProps(index, 10)}
-                    />
-                  </td>
-                  <td className="min-w-[8rem] border-l border-line-soft">
-                    <input
-                      value={line.bank}
-                      onChange={(event) => updateLine(line.id, { bank: event.target.value })}
-                      className={cellClass}
-                      aria-label={`Bank ${index + 1}`}
-                      {...gridCellProps(index, 11)}
-                    />
-                  </td>
-                  <td className="min-w-[7rem] border-l border-line-soft">
-                    <input
-                      value={line.pdcAcc}
-                      onChange={(event) => updateLine(line.id, { pdcAcc: event.target.value })}
-                      className={cellClass}
-                      aria-label={`PDC account ${index + 1}`}
-                      {...gridCellProps(index, 12)}
-                    />
-                  </td>
-                  <td className="min-w-[6rem] border-l border-line-soft">
-                    <input
-                      value={line.jobCode}
-                      onChange={(event) => updateLine(line.id, { jobCode: event.target.value })}
-                      className={cellClass}
-                      aria-label={`Job code ${index + 1}`}
-                      {...gridCellProps(index, 13)}
-                    />
-                  </td>
-                  <td className="min-w-[6rem] border-l border-line-soft">
-                    <input
-                      value={line.trn}
-                      onChange={(event) => updateLine(line.id, { trn: event.target.value })}
-                      className={cellClass}
-                      aria-label={`TRN ${index + 1}`}
-                      {...gridCellProps(index, 14)}
-                    />
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+                    </td>
+                    <td className={`${tdClass} min-w-[8rem]`}>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={line.amount}
+                        onChange={(event) => updateLine(line.id, { amount: event.target.value })}
+                        className={`${cellClass} text-right tabular-nums`}
+                        aria-label={`Amount ${index + 1}`}
+                        {...cell(5)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[6.25rem]`}>
+                      <select
+                        value={line.currency}
+                        onChange={(event) =>
+                          updateLine(line.id, { currency: event.target.value as (typeof currencies)[number] })
+                        }
+                        className={`${cellClass} text-center`}
+                        aria-label={`Currency ${index + 1}`}
+                        {...cell(6)}
+                      >
+                        {currencies.map((currency) => (
+                          <option key={currency} value={currency}>
+                            {currency}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className={`${tdClass} min-w-[6rem]`}>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.0001"
+                        value={line.rate}
+                        onChange={(event) => updateLine(line.id, { rate: event.target.value })}
+                        className={`${cellClass} text-right tabular-nums`}
+                        aria-label={`Rate ${index + 1}`}
+                        {...cell(7)}
+                      />
+                    </td>
+                    <td className={`${computedClass} min-w-[7rem]`}>
+                      {filled && line.amount ? formatAmount(figures.fcAmount) : ''}
+                    </td>
+                    <td className={`${tdClass} min-w-[5rem] bg-yellow-100`}>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={line.vatPercent}
+                        onChange={(event) => updateLine(line.id, { vatPercent: event.target.value })}
+                        className={`${cellClass} text-right tabular-nums`}
+                        aria-label={`VAT percent ${index + 1}`}
+                        {...cell(8)}
+                      />
+                    </td>
+                    <td className={`${computedClass} min-w-[7rem] font-semibold`}>
+                      {filled && line.amount ? formatAmount(figures.total) : ''}
+                    </td>
+                    <td className={`${computedClass} min-w-[6.5rem]`}>
+                      {filled && line.amount && figures.vatAmt ? formatAmount(figures.vatAmt) : ''}
+                    </td>
+                    <td className={`${tdClass} min-w-[6.5rem]`}>
+                      <input
+                        value={line.chqNo}
+                        onChange={(event) => updateLine(line.id, { chqNo: event.target.value })}
+                        className={cellClass}
+                        aria-label={`Cheque number ${index + 1}`}
+                        {...cell(9)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[9.5rem]`}>
+                      <input
+                        type="date"
+                        value={line.chqDate}
+                        onChange={(event) => updateLine(line.id, { chqDate: event.target.value })}
+                        className={cellClass}
+                        aria-label={`Cheque date ${index + 1}`}
+                        {...cell(10)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[8rem]`}>
+                      <input
+                        value={line.bank}
+                        onChange={(event) => updateLine(line.id, { bank: event.target.value })}
+                        className={cellClass}
+                        aria-label={`Bank ${index + 1}`}
+                        {...cell(11)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[7rem]`}>
+                      <input
+                        value={line.pdcAcc}
+                        onChange={(event) => updateLine(line.id, { pdcAcc: event.target.value })}
+                        className={cellClass}
+                        aria-label={`PDC account ${index + 1}`}
+                        {...cell(12)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[6.5rem]`}>
+                      <input
+                        value={line.jobCode}
+                        onChange={(event) => updateLine(line.id, { jobCode: event.target.value })}
+                        className={cellClass}
+                        aria-label={`Job code ${index + 1}`}
+                        {...cell(13)}
+                      />
+                    </td>
+                    <td className={`${tdClass} min-w-[6.5rem]`}>
+                      <input
+                        value={line.trn}
+                        onChange={(event) => updateLine(line.id, { trn: event.target.value })}
+                        className={cellClass}
+                        aria-label={`TRN ${index + 1}`}
+                        {...cell(14)}
+                      />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        {enabledLines.length === 0 && (
+          <p className="mt-3 text-size text-muted">Click Add to start entering voucher lines.</p>
+        )}
       </div>
 
-      <div className="flex shrink-0 flex-col gap-2 border-t border-line px-2.5 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:px-3">
-        <div className="flex items-center gap-2">
-          <span className="rounded-md bg-soft px-2 py-1 text-size font-semibold text-accent-ink">Total debit</span>
-          <span className="min-w-16 text-size font-semibold text-accent">{formatAmount(totals.debit)}</span>
+      <div className="flex shrink-0 flex-col gap-3 border-t border-line px-4 py-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex items-center gap-2">
+            <span className="bg-soft px-2.5 py-1 text-size font-semibold text-accent-ink">Total debit</span>
+            <span className="min-w-16 text-size font-semibold text-accent tabular-nums">{formatAmount(totals.debit)}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="bg-danger-soft px-2.5 py-1 text-size font-semibold text-danger-ink">Total credit</span>
+            <span className="min-w-16 text-size font-semibold text-danger tabular-nums">
+              {formatAmount(totals.credit)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="bg-stripe px-2.5 py-1 text-size font-semibold text-label">Diff</span>
+            <span
+              className={`min-w-12 text-size font-semibold tabular-nums ${difference === 0 ? 'text-ink' : 'text-danger'}`}
+            >
+              {formatAmount(difference)}
+            </span>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-md bg-danger-soft px-2 py-1 text-size font-semibold text-danger-ink">
-            Total credit
-          </span>
-          <span className="min-w-16 text-size font-semibold text-danger">{formatAmount(totals.credit)}</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2 text-size">
+            <input
+              type="checkbox"
+              checked={setupBill}
+              onChange={(event) => setSetupBill(event.target.checked)}
+              className={checkboxClass}
+            />
+            Setup Bill
+          </label>
+          <label className="flex items-center gap-2 text-size">
+            <input
+              type="checkbox"
+              checked={repeatAmount}
+              onChange={(event) => setRepeatAmount(event.target.checked)}
+              className={checkboxClass}
+            />
+            Repeat Amount
+          </label>
+          <label className="flex items-center gap-2 text-size">
+            <input
+              type="checkbox"
+              checked={repeatDesc}
+              onChange={(event) => setRepeatDesc(event.target.checked)}
+              className={checkboxClass}
+            />
+            Repeat Desc
+          </label>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-md bg-stripe px-2 py-1 text-size font-semibold text-label">Diff</span>
-          <span className={`min-w-12 text-size font-semibold ${difference === 0 ? 'text-ink' : 'text-danger'}`}>
-            {formatAmount(difference)}
-          </span>
+        <div className="flex items-center gap-2 lg:ml-auto">
+          <button
+            type="button"
+            className={`${actionButtonClass} border-danger bg-danger text-white enabled:hover:border-danger-hover enabled:hover:bg-danger-hover`}
+            disabled={selectedIds.length === 0}
+            onClick={deleteSelected}
+          >
+            Delete{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}
+          </button>
+          <button
+            type="button"
+            className={`${actionButtonClass} border-accent bg-accent text-white hover:border-accent-hover hover:bg-accent-hover`}
+            onClick={addLine}
+          >
+            Add
+          </button>
         </div>
-        <label className="flex items-center gap-2 text-size">
-          <input
-            type="checkbox"
-            checked={setupBill}
-            onChange={(event) => setSetupBill(event.target.checked)}
-            className="accent-accent"
-          />
-          Setup Bill
-        </label>
-        <label className="flex items-center gap-2 text-size">
-          <input
-            type="checkbox"
-            checked={repeatAmount}
-            onChange={(event) => setRepeatAmount(event.target.checked)}
-            className="accent-accent"
-          />
-          Repeat Amount
-        </label>
-        <label className="flex items-center gap-2 text-size">
-          <input
-            type="checkbox"
-            checked={repeatDesc}
-            onChange={(event) => setRepeatDesc(event.target.checked)}
-            className="accent-accent"
-          />
-          Repeat Desc
-        </label>
-        <button
-          type="button"
-          className={`${actionButtonClass} ml-auto bg-accent text-white hover:bg-accent-hover`}
-          onClick={addLine}
-        >
-          Add
-        </button>
       </div>
 
-      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-stripe px-2.5 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-3">
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-stripe px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
-          className={`${actionButtonClass} border border-field bg-surface text-ink hover:bg-hover`}
+          className={`${actionButtonClass} border-field bg-surface text-ink hover:bg-hover`}
           onClick={onBack}
         >
           Back
@@ -714,21 +776,20 @@ const VoucherEntryForm = ({
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
-            className={`${actionButtonClass} text-accent hover:bg-hover`}
+            className={`${actionButtonClass} border-field bg-surface text-accent hover:bg-hover`}
             onClick={onCancel}
           >
             Cancel
           </button>
           <button
             type="submit"
-            className={`${actionButtonClass} bg-accent text-white hover:bg-accent-hover disabled:opacity-60`}
+            className={`${actionButtonClass} border-accent bg-accent text-white enabled:hover:border-accent-hover enabled:hover:bg-accent-hover`}
             disabled={typesLoading || voucherTypes.length === 0}
           >
             Save
           </button>
         </div>
       </div>
-
     </form>
   )
 }

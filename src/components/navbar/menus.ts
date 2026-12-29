@@ -118,6 +118,13 @@ export const menus: AppMenu[] = [
         ],
       },
       {
+        title: 'Accounts Management',
+        items: [
+          { label: 'GL Creation', to: '/accounts/gl-creation', icon: 'bank' },
+          { label: 'Business Partners', to: '/accounts/business-partners', icon: 'partners' },
+        ],
+      },
+      {
         title: 'Inventory Classes',
         items: [
           { label: 'Group', to: '/masters/group', icon: 'group' },
@@ -190,13 +197,6 @@ export const menus: AppMenu[] = [
     label: 'Accounts',
     roles: menuScreenRoles,
     sections: [
-      {
-        title: 'Accounts Management',
-        items: [
-          { label: 'GL Creation', to: '/accounts/gl-creation', icon: 'bank' },
-          { label: 'Business Partners', to: '/accounts/business-partners', icon: 'partners' },
-        ],
-      },
       {
         title: 'Vouchers',
         items: [

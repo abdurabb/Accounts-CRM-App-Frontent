@@ -1,74 +1,75 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import { apiErrorMessage } from '../../apis/apiError'
 import { useVoucherTypes } from '../../apis/vouchers'
 import VoucherEntryForm, { type SavedVoucher } from './VoucherEntryForm'
 
-const dummyVouchers: SavedVoucher[] = [
-  {
-    date: '2026-12-01',
-    voucherNo: 'JV-1001',
-    type: 'Journal',
-    account: 'Cash in Hand',
-    narration: 'Opening adjustment',
-    debit: 12500,
-    credit: 0,
-  },
-  {
-    date: '2026-12-03',
-    voucherNo: 'PV-2044',
-    type: 'Payment',
-    account: 'Office Rent',
-    narration: 'December rent',
-    debit: 8000,
-    credit: 0,
-  },
-  {
-    date: '2026-12-05',
-    voucherNo: 'RV-3102',
-    type: 'Receipt',
-    account: 'Al Noor Trading',
-    narration: 'Invoice collection',
-    debit: 0,
-    credit: 15400,
-  },
-  {
-    date: '2026-12-08',
-    voucherNo: 'JV-1008',
-    type: 'Journal',
-    account: 'Purchase Account',
-    narration: 'Stock transfer entry',
-    debit: 6200,
-    credit: 0,
-  },
-  {
-    date: '2026-12-12',
-    voucherNo: 'PV-2051',
-    type: 'Payment',
-    account: 'City Supplies LLC',
-    narration: 'Vendor settlement',
-    debit: 4300,
-    credit: 0,
-  },
-  {
-    date: '2026-12-18',
-    voucherNo: 'RV-3118',
-    type: 'Receipt',
-    account: 'Gulf Mart',
-    narration: 'Partial receipt',
-    debit: 0,
-    credit: 9700,
-  },
-]
+// const dummyVouchers: SavedVoucher[] = [
+//   {
+//     date: '2026-12-01',
+//     voucherNo: 'JV-1001',
+//     type: 'Journal',
+//     account: 'Cash in Hand',
+//     narration: 'Opening adjustment',
+//     debit: 12500,
+//     credit: 0,
+//   },
+//   {
+//     date: '2026-12-03',
+//     voucherNo: 'PV-2044',
+//     type: 'Payment',
+//     account: 'Office Rent',
+//     narration: 'December rent',
+//     debit: 8000,
+//     credit: 0,
+//   },
+//   {
+//     date: '2026-12-05',
+//     voucherNo: 'RV-3102',
+//     type: 'Receipt',
+//     account: 'Al Noor Trading',
+//     narration: 'Invoice collection',
+//     debit: 0,
+//     credit: 15400,
+//   },
+//   {
+//     date: '2026-12-08',
+//     voucherNo: 'JV-1008',
+//     type: 'Journal',
+//     account: 'Purchase Account',
+//     narration: 'Stock transfer entry',
+//     debit: 6200,
+//     credit: 0,
+//   },
+//   {
+//     date: '2026-12-12',
+//     voucherNo: 'PV-2051',
+//     type: 'Payment',
+//     account: 'City Supplies LLC',
+//     narration: 'Vendor settlement',
+//     debit: 4300,
+//     credit: 0,
+//   },
+//   {
+//     date: '2026-12-18',
+//     voucherNo: 'RV-3118',
+//     type: 'Receipt',
+//     account: 'Gulf Mart',
+//     narration: 'Partial receipt',
+//     debit: 0,
+//     credit: 9700,
+//   },
+// ]
 
 const voucherTypePage = 1
 const voucherTypeLimit = 100
-const fieldClass =
-  'h-11 w-full rounded-xl border border-field bg-surface px-3.5 text-size outline-none focus:border-accent focus:ring-4 focus:ring-accent/10'
-
-function formatAmount(value: number) {
-  return value.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
+// const fieldClass =
+//   'h-11 w-full rounded-xl border border-field bg-surface px-3.5 text-size outline-none focus:border-accent focus:ring-4 focus:ring-accent/10'
+//
+// function formatAmount(value: number) {
+//   return value.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// }
 
 const VoucherAnalysis = () => {
   const { data, error, isPending } = useVoucherTypes(voucherTypePage, voucherTypeLimit)
@@ -79,67 +80,74 @@ const VoucherAnalysis = () => {
     toast.error(apiErrorMessage(error, 'Could not load voucher types.'))
   }, [error])
 
-  const [vouchers, setVouchers] = useState(dummyVouchers)
-  const [fromDate, setFromDate] = useState('2026-12-01')
-  const [toDate, setToDate] = useState('2026-12-31')
-  const [voucherType, setVoucherType] = useState('All')
-  const [voucherNoFilter, setVoucherNoFilter] = useState('')
-  const [searchInput, setSearchInput] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
-  const [showForm, setShowForm] = useState(false)
+  const navigate = useNavigate()
+  const [formKey, setFormKey] = useState(0)
 
-  const rows = useMemo(() => {
-    const voucherQuery = voucherNoFilter.trim().toLowerCase()
-    const query = searchInput.trim().toLowerCase()
-    return vouchers.filter((voucher) => {
-      if (voucher.date < fromDate || voucher.date > toDate) return false
-      if (voucherType !== 'All' && voucher.type !== voucherType) return false
-      if (voucherQuery && !voucher.voucherNo.toLowerCase().includes(voucherQuery)) return false
-      if (!query) return true
-      return voucher.account.toLowerCase().includes(query) || voucher.narration.toLowerCase().includes(query)
-    })
-  }, [fromDate, toDate, voucherType, voucherNoFilter, searchInput, vouchers])
-
-  const totals = useMemo(
-    () =>
-      rows.reduce(
-        (sum, voucher) => ({
-          debit: sum.debit + voucher.debit,
-          credit: sum.credit + voucher.credit,
-        }),
-        { debit: 0, credit: 0 },
-      ),
-    [rows],
-  )
-
-  const openForm = () => {
-    setShowForm(true)
-    setShowFilters(false)
-  }
-
-  const closeForm = () => {
-    setShowForm(false)
-  }
-
-  const toggleFilters = () => {
-    if (showForm) setShowForm(false)
-    setShowFilters((open) => !open)
-  }
+  const resetForm = () => setFormKey((key) => key + 1)
 
   const handleSave = (voucher: SavedVoucher) => {
-    setVouchers((current) => [voucher, ...current])
     toast.success(`Voucher ${voucher.voucherNo} saved.`)
-    closeForm()
+    resetForm()
   }
 
+  // const [vouchers, setVouchers] = useState(dummyVouchers)
+  // const [fromDate, setFromDate] = useState('2026-12-01')
+  // const [toDate, setToDate] = useState('2026-12-31')
+  // const [voucherType, setVoucherType] = useState('All')
+  // const [voucherNoFilter, setVoucherNoFilter] = useState('')
+  // const [searchInput, setSearchInput] = useState('')
+  // const [showFilters, setShowFilters] = useState(false)
+  // const [showForm, setShowForm] = useState(false)
+  //
+  // const rows = useMemo(() => {
+  //   const voucherQuery = voucherNoFilter.trim().toLowerCase()
+  //   const query = searchInput.trim().toLowerCase()
+  //   return vouchers.filter((voucher) => {
+  //     if (voucher.date < fromDate || voucher.date > toDate) return false
+  //     if (voucherType !== 'All' && voucher.type !== voucherType) return false
+  //     if (voucherQuery && !voucher.voucherNo.toLowerCase().includes(voucherQuery)) return false
+  //     if (!query) return true
+  //     return voucher.account.toLowerCase().includes(query) || voucher.narration.toLowerCase().includes(query)
+  //   })
+  // }, [fromDate, toDate, voucherType, voucherNoFilter, searchInput, vouchers])
+  //
+  // const totals = useMemo(
+  //   () =>
+  //     rows.reduce(
+  //       (sum, voucher) => ({
+  //         debit: sum.debit + voucher.debit,
+  //         credit: sum.credit + voucher.credit,
+  //       }),
+  //       { debit: 0, credit: 0 },
+  //     ),
+  //   [rows],
+  // )
+  //
+  // const openForm = () => {
+  //   setShowForm(true)
+  //   setShowFilters(false)
+  // }
+  //
+  // const closeForm = () => {
+  //   setShowForm(false)
+  // }
+  //
+  // const toggleFilters = () => {
+  //   if (showForm) setShowForm(false)
+  //   setShowFilters((open) => !open)
+  // }
+  //
+  // const handleSave = (voucher: SavedVoucher) => {
+  //   setVouchers((current) => [voucher, ...current])
+  //   toast.success(`Voucher ${voucher.voucherNo} saved.`)
+  //   closeForm()
+  // }
+
   return (
-    <section
-      className={
-        showForm ? '-my-6 flex h-[calc(100svh-7rem)] flex-col py-2 text-size' : 'text-size'
-      }
-    >
+    <section className="-my-6 flex h-[calc(100svh-7rem)] flex-col py-2 text-size">
       <div className="flex shrink-0 items-center justify-between gap-3">
         <p className="text-size font-semibold tracking-[0.18em] text-label uppercase">Journal Voucher</p>
+        {/*
         <div className="flex items-center gap-2">
           {showForm ? (
             <></>
@@ -167,19 +175,21 @@ const VoucherAnalysis = () => {
             </>
           )}
         </div>
+        */}
       </div>
 
-      {showForm ? (
-        <div className="mt-2 flex min-h-0 flex-1 flex-col">
-          <VoucherEntryForm
-            voucherTypes={voucherTypes}
-            typesLoading={isPending}
-            onBack={closeForm}
-            onCancel={closeForm}
-            onSave={handleSave}
-          />
-        </div>
-      ) : (
+      <div className="mt-2 flex min-h-0 flex-1 flex-col">
+        <VoucherEntryForm
+          key={formKey}
+          voucherTypes={voucherTypes}
+          typesLoading={isPending}
+          onBack={() => navigate(-1)}
+          onCancel={resetForm}
+          onSave={handleSave}
+        />
+      </div>
+
+      {/*
         <>
           {showFilters && (
             <div className="mt-5 grid gap-3 rounded-2xl border border-line bg-surface p-4 text-size sm:grid-cols-2 lg:grid-cols-5">
@@ -314,18 +324,18 @@ const VoucherAnalysis = () => {
             )}
           </div>
         </>
-      )}
+      */}
     </section>
   )
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-line bg-surface px-4 py-3">
-      <p className="text-size font-semibold tracking-[0.12em] text-label uppercase">{label}</p>
-      <p className="mt-1 text-size font-semibold text-ink">{value}</p>
-    </div>
-  )
-}
+// function SummaryCard({ label, value }: { label: string; value: string }) {
+//   return (
+//     <div className="rounded-2xl border border-line bg-surface px-4 py-3">
+//       <p className="text-size font-semibold tracking-[0.12em] text-label uppercase">{label}</p>
+//       <p className="mt-1 text-size font-semibold text-ink">{value}</p>
+//     </div>
+//   )
+// }
 
 export default VoucherAnalysis

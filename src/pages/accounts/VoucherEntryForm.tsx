@@ -170,7 +170,6 @@ const VoucherEntryForm = ({
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocusRow = useRef<number | null>(null)
   const [voucherType, setVoucherType] = useState('')
-  const [voucherNo, setVoucherNo] = useState('')
   const [voucherDate, setVoucherDate] = useState(todayIsoDate)
   const [lines, setLines] = useState(createLines)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -181,6 +180,8 @@ const VoucherEntryForm = ({
   const selectedVoucherType = voucherTypes.some((type) => type.value === voucherType)
     ? voucherType
     : preferredVoucherType(voucherTypes)
+  const voucherNo =
+    voucherTypes.find((type) => type.value === selectedVoucherType)?.refNumber ?? ''
 
   const totals = useMemo(() => {
     return lines.reduce(
@@ -344,7 +345,7 @@ const VoucherEntryForm = ({
       return
     }
     if (!voucherNo.trim()) {
-      toast.error('Enter a voucher number.')
+      toast.error('Voucher number is not available for the selected type.')
       return
     }
     if (!voucherDate) {
@@ -408,10 +409,9 @@ const VoucherEntryForm = ({
           <span className="shrink-0 text-size font-semibold tracking-wide uppercase">No</span>
           <input
             value={voucherNo}
-            onChange={(event) => setVoucherNo(event.target.value)}
-            placeholder="Enter no"
+            readOnly
             aria-label="Voucher number"
-            className={`${headerFieldClass} w-28 text-center font-semibold`}
+            className={`${headerFieldClass} w-28 cursor-default text-center font-semibold`}
           />
         </label>
         <label className="flex items-center gap-1.5">

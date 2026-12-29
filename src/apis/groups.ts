@@ -1,5 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  AcChildPagination,
+  AcGrandSubGroup,
   AcGroupDeleteResponse,
   AcGroupListResponse,
   AcGroupPayload,
@@ -7,6 +9,7 @@ import type {
   AcGrandSubGroupListResponse,
   AcGrandSubGroupPayload,
   AcGrandSubGroupResponse,
+  AcSubGroup,
   AcSubGroupListResponse,
   AcSubGroupPayload,
   AcSubGroupResponse,
@@ -16,10 +19,10 @@ import { apiService } from "./axios";
 export const groupKeys = {
   all: ["ac-groups"] as const,
   list: (search: string) => ["ac-groups", "list", search] as const,
-  subGroups: (parentUuid: string, search = "") =>
-    ["ac-groups", "sub-groups", parentUuid, search] as const,
-  grandSubGroups: (parentUuid: string, search = "") =>
-    ["ac-groups", "grand-sub-groups", parentUuid, search] as const,
+  subGroups: (parentUuid: string, search: string, page: number, limit: number) =>
+    ["ac-groups", "sub-groups", parentUuid, search, page, limit] as const,
+  grandSubGroups: (parentUuid: string, search: string, page: number, limit: number) =>
+    ["ac-groups", "grand-sub-groups", parentUuid, search, page, limit] as const,
 };
 
 const listPath = (search: string) => {
@@ -29,11 +32,37 @@ const listPath = (search: string) => {
   return query ? `/ac-groups?${query}` : "/ac-groups";
 };
 
-const childListPath = (path: string, parentUuid: string, search: string) => {
-  const params = new URLSearchParams({ parentUuid });
+const childListPath = (
+  path: string,
+  parentUuid: string,
+  search: string,
+  page: number,
+  limit: number,
+) => {
+  const params = new URLSearchParams({
+    parentUuid,
+    page: String(page),
+    limit: String(limit),
+  });
   if (search) params.set("search", search);
   return `${path}?${params.toString()}`;
 };
+
+const mergePagedRows = <T extends { uuid: string }>(pages: Array<T[] | undefined>) => {
+  const rows: T[] = [];
+  const seen = new Set<string>();
+  for (const page of pages) {
+    for (const row of page ?? []) {
+      if (seen.has(row.uuid)) continue;
+      seen.add(row.uuid);
+      rows.push(row);
+    }
+  }
+  return rows;
+};
+
+const hasMorePages = (pagination?: AcChildPagination) =>
+  Boolean(pagination && pagination.totalPage > 0 && pagination.currentPage < pagination.totalPage);
 
 export const useAcGroups = (search: string) => {
   return useQuery({
@@ -42,25 +71,107 @@ export const useAcGroups = (search: string) => {
   });
 };
 
-export const useAcSubGroups = (parentUuid: string, search: string) => {
+export const useAcSubGroups = (
+  parentUuid: string,
+  search: string,
+  page: number,
+  limit: number,
+) => {
   return useQuery({
-    queryKey: groupKeys.subGroups(parentUuid, search),
+    queryKey: groupKeys.subGroups(parentUuid, search, page, limit),
     queryFn: () =>
       apiService.get<AcSubGroupListResponse>(
-        childListPath("/ac-groups/sub-groups", parentUuid, search),
+        childListPath("/ac-groups/sub-groups", parentUuid, search, page, limit),
       ),
     enabled: Boolean(parentUuid),
   });
 };
 
-export const useAcGrandSubGroups = (parentUuid: string, search: string) => {
+export const useAcGrandSubGroups = (
+  parentUuid: string,
+  search: string,
+  page: number,
+  limit: number,
+) => {
   return useQuery({
-    queryKey: groupKeys.grandSubGroups(parentUuid, search),
+    queryKey: groupKeys.grandSubGroups(parentUuid, search, page, limit),
     queryFn: () =>
       apiService.get<AcGrandSubGroupListResponse>(
-        childListPath("/ac-groups/grand-sub-groups", parentUuid, search),
+        childListPath("/ac-groups/grand-sub-groups", parentUuid, search, page, limit),
       ),
     enabled: Boolean(parentUuid),
+  });
+};
+
+export const useAcSubGroupPages = (
+  parentUuid: string,
+  search: string,
+  pageCount: number,
+  limit: number,
+) => {
+  return useQueries({
+    queries: Array.from({ length: pageCount }, (_, index) => {
+      const page = index + 1;
+      return {
+        queryKey: groupKeys.subGroups(parentUuid, search, page, limit),
+        queryFn: () =>
+          apiService.get<AcSubGroupListResponse>(
+            childListPath("/ac-groups/sub-groups", parentUuid, search, page, limit),
+          ),
+        enabled: Boolean(parentUuid),
+      };
+    }),
+    combine: (results) => {
+      const last = results.at(-1);
+      const pagination = last?.data?.pagination;
+      return {
+        rows: mergePagedRows<AcSubGroup>(results.map((result) => result.data?.data)),
+        pagination,
+        hasMore: hasMorePages(pagination),
+        isPending: results[0]?.isPending ?? false,
+        isFetchingMore: results.some((result, index) => index > 0 && result.isFetching),
+        isError: results.some((result) => result.isError),
+        error: results.find((result) => result.error)?.error ?? null,
+        isSuccess: results[0]?.isSuccess ?? false,
+        refetch: () => Promise.all(results.map((result) => result.refetch())),
+      };
+    },
+  });
+};
+
+export const useAcGrandSubGroupPages = (
+  parentUuid: string,
+  search: string,
+  pageCount: number,
+  limit: number,
+) => {
+  return useQueries({
+    queries: Array.from({ length: pageCount }, (_, index) => {
+      const page = index + 1;
+      return {
+        queryKey: groupKeys.grandSubGroups(parentUuid, search, page, limit),
+        queryFn: () =>
+          apiService.get<AcGrandSubGroupListResponse>(
+            childListPath("/ac-groups/grand-sub-groups", parentUuid, search, page, limit),
+          ),
+        enabled: Boolean(parentUuid),
+      };
+    }),
+    combine: (results) => {
+      const last = results.at(-1);
+      const pagination = last?.data?.pagination;
+      return {
+        rows: mergePagedRows<AcGrandSubGroup>(results.map((result) => result.data?.data)),
+        pagination,
+        hasMore: hasMorePages(pagination),
+        isPending: results[0]?.isPending ?? false,
+        isFetchingMore: results.some((result, index) => index > 0 && result.isFetching),
+        isError: results.some((result) => result.isError),
+        error: results.find((result) => result.error)?.error ?? null,
+        isSuccess: results[0]?.isSuccess ?? false,
+        refetch: () => Promise.all(results.map((result) => result.refetch())),
+      };
+    },
   });
 };
 

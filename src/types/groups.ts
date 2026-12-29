@@ -32,6 +32,12 @@ export type AcGrandSubGroupPayload = {
   name: string
 }
 
+export type AcChildPagination = {
+  totalPage: number
+  currentPage: number
+  limit: number
+}
+
 export type AcGroupListResponse = {
   success: boolean
   data: AcGroup[]
@@ -40,11 +46,13 @@ export type AcGroupListResponse = {
 export type AcSubGroupListResponse = {
   success: boolean
   data: AcSubGroup[]
+  pagination: AcChildPagination
 }
 
 export type AcGrandSubGroupListResponse = {
   success: boolean
   data: AcGrandSubGroup[]
+  pagination: AcChildPagination
 }
 
 export type AcGroupResponse = {

@@ -1,6 +1,7 @@
 import type { Pagination } from "./api";
 
 export type VoucherType = {
+  refNumber: string;
   uuid: string;
   value: string;
 };

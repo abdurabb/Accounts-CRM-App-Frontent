@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'react-toastify'
 import { apiErrorMessage } from '../../apis/apiError'
 import {
-  useAcGrandSubGroups,
+  useAcGrandSubGroupPages,
   useAcGroups,
+  useAcSubGroupPages,
   useAcSubGroups,
   useCreateAcGrandSubGroup,
   useCreateAcGroup,
@@ -17,11 +18,13 @@ import {
 } from '../../apis/groups'
 import ConfirmModal from '../../components/ConfirmModal'
 import { useDebounce } from '../../hooks/useDebounce'
+import { useScrollPagination } from '../../hooks/useScrollPagination'
 import { selectAuth } from '../../redux/auth/authSlice'
 import { useAppSelector } from '../../redux/hooks'
 import type { AcGrandSubGroup, AcGroup, AcSubGroup } from '../../types/groups'
 
 const NAME_MAX = 255
+const PAGE_LIMIT = 10
 
 const groupTones = [
   { idle: 'bg-accent text-white', selected: 'bg-accent-hover text-white ring-2 ring-accent ring-offset-2 ring-offset-canvas' },
@@ -39,7 +42,7 @@ const GlCreation = () => {
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounce(searchInput.trim(), 300)
   const [selectedUuid, setSelectedUuid] = useState<string | null>(null)
-  const [selectedSubUuid, setSelectedSubUuid] = useState<string | null>(null)
+  const [selectedSubGroup, setSelectedSubGroup] = useState<AcSubGroup | null>(null)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<AcGroup | null>(null)
   const [removing, setRemoving] = useState<AcGroup | null>(null)
@@ -52,10 +55,12 @@ const GlCreation = () => {
   const groups = groupsQuery.data?.data ?? []
   const selectedGroup =
     groups.find((group) => group.uuid === selectedUuid) ?? groups[0] ?? null
-  const subGroupsForSelection = useAcSubGroups(selectedGroup?.uuid ?? '', '')
-  const selectionRows = subGroupsForSelection.data?.data ?? []
-  const selectedSubGroup =
-    selectionRows.find((row) => row.uuid === selectedSubUuid) ?? selectionRows[0] ?? null
+  const firstSubGroups = useAcSubGroups(selectedGroup?.uuid ?? '', '', 1, PAGE_LIMIT)
+  const defaultSubGroup = firstSubGroups.data?.data[0] ?? null
+  const activeSubGroup =
+    selectedSubGroup && selectedGroup && selectedSubGroup.parentUuid === selectedGroup.uuid
+      ? selectedSubGroup
+      : defaultSubGroup
 
   useEffect(() => {
     if (!groupsQuery.error) return
@@ -71,7 +76,7 @@ const GlCreation = () => {
           setCreating(false)
           if (response.data?.uuid) {
             setSelectedUuid(response.data.uuid)
-            setSelectedSubUuid(null)
+            setSelectedSubGroup(null)
           }
         },
         onError: (error) => {
@@ -104,7 +109,7 @@ const GlCreation = () => {
         toast.success(response.message || 'Account group deleted.')
         if (selectedGroup?.uuid === removing.uuid) {
           setSelectedUuid(null)
-          setSelectedSubUuid(null)
+          setSelectedSubGroup(null)
         }
         setRemoving(null)
       },
@@ -172,7 +177,7 @@ const GlCreation = () => {
         )}
 
         {groups.length > 0 && (
-          <div className="flex flex-wrap items-stretch justify-center gap-3">
+          <div className="flex flex-wrap items-stretch justify-center gap-2">
             {groups.map((group, index) => {
               const tone = groupTones[index % groupTones.length]
               const selected = selectedGroup?.uuid === group.uuid
@@ -180,16 +185,16 @@ const GlCreation = () => {
               return (
                 <div
                   key={group.uuid}
-                  className={`flex min-w-[9.5rem] max-w-[14rem] flex-col overflow-hidden rounded-xl shadow-[0_1px_0_rgba(16,33,28,0.06)] ${
+                  className={`flex min-w-[7.5rem] max-w-[11rem] overflow-hidden rounded-lg shadow-[0_1px_0_rgba(16,33,28,0.06)] ${
                     selected ? tone.selected : tone.idle
                   }`}
                 >
                   <button
                     type="button"
-                    className="flex min-h-12 flex-1 flex-col items-start justify-center px-3 py-2 text-left text-size"
+                    className="flex min-h-10 min-w-0 flex-1 flex-col items-start justify-center px-2.5 py-1.5 text-left text-size"
                     onClick={() => {
                       setSelectedUuid(group.uuid)
-                      setSelectedSubUuid(null)
+                      setSelectedSubGroup(null)
                     }}
                     aria-pressed={selected}
                   >
@@ -199,24 +204,24 @@ const GlCreation = () => {
                     <span className="w-full truncate text-size font-semibold">{group.name}</span>
                   </button>
                   {canManage && (
-                    <div className="flex items-center justify-end gap-0.5 border-t border-white/15 px-1.5 py-1">
+                    <div className="flex flex-col items-center justify-center border-l border-white/15 px-0.5 py-0.5">
                       <button
                         type="button"
                         aria-label={`Edit ${group.name}`}
                         title="Edit"
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-white/90 hover:bg-white/15"
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-white/90 hover:bg-white/15"
                         onClick={() => setEditing(group)}
                       >
-                        <PencilIcon />
+                        <PencilIcon className="h-3.5 w-3.5" />
                       </button>
                       <button
                         type="button"
                         aria-label={`Delete ${group.name}`}
                         title="Delete"
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-white/90 hover:bg-white/15"
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-white/90 hover:bg-white/15"
                         onClick={() => setRemoving(group)}
                       >
-                        <TrashIcon />
+                        <TrashIcon className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   )}
@@ -232,12 +237,12 @@ const GlCreation = () => {
           key={`group-${selectedGroup?.uuid ?? 'none'}`}
           group={selectedGroup}
           canManage={canManage}
-          selectedSubUuid={selectedSubGroup?.uuid ?? null}
-          onSelectSubGroup={setSelectedSubUuid}
+          selectedSubUuid={activeSubGroup?.uuid ?? null}
+          onSelectSubGroup={setSelectedSubGroup}
         />
         <LedgerLevelPanel
-          key={`ledger-${selectedSubGroup?.uuid ?? 'none'}`}
-          subGroup={selectedSubGroup}
+          key={`ledger-${activeSubGroup?.uuid ?? 'none'}`}
+          subGroup={activeSubGroup}
           canManage={canManage}
         />
       </div>
@@ -290,12 +295,20 @@ function GroupLevelPanel({
   group: AcGroup | null
   canManage: boolean
   selectedSubUuid: string | null
-  onSelectSubGroup: (uuid: string | null) => void
+  onSelectSubGroup: (subGroup: AcSubGroup | null) => void
 }) {
   const parentUuid = group?.uuid ?? ''
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounce(searchInput.trim(), 300)
-  const subGroupsQuery = useAcSubGroups(parentUuid, search)
+  const [pageCount, setPageCount] = useState(1)
+  const [pageSearch, setPageSearch] = useState(search)
+  if (pageSearch !== search) {
+    setPageSearch(search)
+    setPageCount(1)
+  }
+  const limit = PAGE_LIMIT
+  const page = pageCount
+  const subGroupsQuery = useAcSubGroupPages(parentUuid, search, page, limit)
   const createSubGroup = useCreateAcSubGroup()
   const updateSubGroup = useUpdateAcSubGroup()
   const deleteSubGroups = useDeleteAcSubGroups()
@@ -305,9 +318,17 @@ function GroupLevelPanel({
   const [removing, setRemoving] = useState<AcSubGroup[] | null>(null)
   const [checked, setChecked] = useState<string[]>([])
 
-  const rows = subGroupsQuery.data?.data ?? []
+  const rows = subGroupsQuery.rows
   const visibleChecked = checked.filter((uuid) => rows.some((row) => row.uuid === uuid))
   const allChecked = rows.length > 0 && visibleChecked.length === rows.length
+  const listRef = useScrollPagination(
+    Boolean(group) && subGroupsQuery.hasMore && !subGroupsQuery.isFetchingMore,
+    () => {
+      if (!subGroupsQuery.hasMore || subGroupsQuery.isFetchingMore) return
+      setPageCount((current) => current + 1)
+    },
+    rows.length,
+  )
 
   useEffect(() => {
     if (!subGroupsQuery.error) return
@@ -332,7 +353,7 @@ function GroupLevelPanel({
         onSuccess: (response) => {
           toast.success(response.message || 'Sub group created.')
           setCreating(false)
-          if (response.data?.uuid) onSelectSubGroup(response.data.uuid)
+          if (response.data) onSelectSubGroup(response.data)
         },
         onError: (error) => {
           toast.error(apiErrorMessage(error, 'Could not create the sub group.'))
@@ -433,7 +454,7 @@ function GroupLevelPanel({
         <p className="px-4 py-8 text-center text-size text-muted">Loading sub groups…</p>
       )}
 
-      {group && subGroupsQuery.isError && (
+      {group && subGroupsQuery.isError && rows.length === 0 && (
         <div className="px-4 py-8 text-center">
           <p className="text-size text-danger">
             {apiErrorMessage(subGroupsQuery.error, 'Could not load sub groups.')}
@@ -455,7 +476,7 @@ function GroupLevelPanel({
       )}
 
       {group && rows.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div ref={listRef} className="max-h-[min(32rem,calc(100svh-18rem))] min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[32rem] text-left text-size">
             <thead className="sticky top-0 border-b border-line bg-stripe text-size text-label">
               <tr>
@@ -486,7 +507,7 @@ function GroupLevelPanel({
                     className={`cursor-pointer border-b border-line-soft last:border-0 ${
                       selected ? 'bg-soft' : index % 2 === 0 ? 'bg-stripe' : 'bg-surface'
                     } hover:bg-hover`}
-                    onClick={() => onSelectSubGroup(row.uuid)}
+                    onClick={() => onSelectSubGroup(row)}
                   >
                     {canManage && (
                       <td className="px-3 py-2">
@@ -516,7 +537,7 @@ function GroupLevelPanel({
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-accent hover:bg-hover"
                             onClick={(event) => {
                               event.stopPropagation()
-                              onSelectSubGroup(row.uuid)
+                              onSelectSubGroup(row)
                               setEditing(row)
                             }}
                           >
@@ -542,6 +563,23 @@ function GroupLevelPanel({
               })}
             </tbody>
           </table>
+          {subGroupsQuery.isFetchingMore && (
+            <p className="px-4 py-3 text-center text-size text-muted">Loading more sub groups…</p>
+          )}
+          {subGroupsQuery.isError && (
+            <div className="px-4 py-3 text-center">
+              <p className="text-size text-danger">
+                {apiErrorMessage(subGroupsQuery.error, 'Could not load more sub groups.')}
+              </p>
+              <button
+                type="button"
+                className="mt-2 text-size font-semibold text-accent"
+                onClick={() => subGroupsQuery.refetch()}
+              >
+                Try again
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -598,7 +636,15 @@ function LedgerLevelPanel({
   const parentUuid = subGroup?.uuid ?? ''
   const [searchInput, setSearchInput] = useState('')
   const search = useDebounce(searchInput.trim(), 300)
-  const grandSubGroupsQuery = useAcGrandSubGroups(parentUuid, search)
+  const [pageCount, setPageCount] = useState(1)
+  const [pageSearch, setPageSearch] = useState(search)
+  if (pageSearch !== search) {
+    setPageSearch(search)
+    setPageCount(1)
+  }
+  const limit = PAGE_LIMIT
+  const page = pageCount
+  const grandSubGroupsQuery = useAcGrandSubGroupPages(parentUuid, search, page, limit)
   const createGrandSubGroup = useCreateAcGrandSubGroup()
   const updateGrandSubGroup = useUpdateAcGrandSubGroup()
   const deleteGrandSubGroups = useDeleteAcGrandSubGroups()
@@ -608,9 +654,17 @@ function LedgerLevelPanel({
   const [removing, setRemoving] = useState<AcGrandSubGroup[] | null>(null)
   const [checked, setChecked] = useState<string[]>([])
 
-  const rows = grandSubGroupsQuery.data?.data ?? []
+  const rows = grandSubGroupsQuery.rows
   const visibleChecked = checked.filter((uuid) => rows.some((row) => row.uuid === uuid))
   const allChecked = rows.length > 0 && visibleChecked.length === rows.length
+  const listRef = useScrollPagination(
+    Boolean(subGroup) && grandSubGroupsQuery.hasMore && !grandSubGroupsQuery.isFetchingMore,
+    () => {
+      if (!grandSubGroupsQuery.hasMore || grandSubGroupsQuery.isFetchingMore) return
+      setPageCount((current) => current + 1)
+    },
+    rows.length,
+  )
 
   useEffect(() => {
     if (!grandSubGroupsQuery.error) return
@@ -738,7 +792,7 @@ function LedgerLevelPanel({
         <p className="px-4 py-8 text-center text-size text-muted">Loading grand sub groups…</p>
       )}
 
-      {subGroup && grandSubGroupsQuery.isError && (
+      {subGroup && grandSubGroupsQuery.isError && rows.length === 0 && (
         <div className="px-4 py-8 text-center">
           <p className="text-size text-danger">
             {apiErrorMessage(grandSubGroupsQuery.error, 'Could not load grand sub groups.')}
@@ -760,7 +814,7 @@ function LedgerLevelPanel({
       )}
 
       {subGroup && rows.length > 0 && (
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div ref={listRef} className="max-h-[min(32rem,calc(100svh-18rem))] min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[32rem] text-left text-size">
             <thead className="sticky top-0 border-b border-line bg-stripe text-size text-label">
               <tr>
@@ -831,6 +885,23 @@ function LedgerLevelPanel({
               ))}
             </tbody>
           </table>
+          {grandSubGroupsQuery.isFetchingMore && (
+            <p className="px-4 py-3 text-center text-size text-muted">Loading more grand sub groups…</p>
+          )}
+          {grandSubGroupsQuery.isError && (
+            <div className="px-4 py-3 text-center">
+              <p className="text-size text-danger">
+                {apiErrorMessage(grandSubGroupsQuery.error, 'Could not load more grand sub groups.')}
+              </p>
+              <button
+                type="button"
+                className="mt-2 text-size font-semibold text-accent"
+                onClick={() => grandSubGroupsQuery.refetch()}
+              >
+                Try again
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -966,18 +1037,18 @@ function NameForm({
   )
 }
 
-function PencilIcon() {
+function PencilIcon({ className = 'h-[18px] w-[18px]' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
       <path d="M13.5 6.5l3 3" />
     </svg>
   )
 }
 
-function TrashIcon() {
+function TrashIcon({ className = 'h-[18px] w-[18px]' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M5 7h14" />
       <path d="M9 7V5h6v2" />
       <path d="M8 7l.8 12h6.4L16 7" />

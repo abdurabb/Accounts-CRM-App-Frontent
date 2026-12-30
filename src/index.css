@@ -89,6 +89,15 @@
   background-color: var(--color-canvas);
 }
 
+body.app-bottom-nav {
+  --app-nav-left: 0px;
+  --app-chrome-bottom: 6.5rem;
+}
+
+body.app-bottom-nav .app-menu-toggle {
+  display: none;
+}
+
 .shell-watermark {
   isolation: isolate;
   background-color: var(--color-canvas);

@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { selectAuth } from '../../redux/auth/authSlice'
 import { useAppSelector } from '../../redux/hooks'
@@ -8,6 +7,7 @@ import {
   canSeeMenuItem,
   isDirectMenu,
   menus,
+  type GroupMenu,
   type MenuIcon,
   type MenuItem,
 } from './menus'
@@ -17,303 +17,166 @@ type SidebarProps = {
   onClose: () => void
 }
 
-const menuTextClass = 'text-heading font-medium'
-
-const Sidebar = ({ open, onClose }: SidebarProps) => {
+const Sidebar = (_props: SidebarProps) => {
   const { pathname } = useLocation()
   const role = useAppSelector(selectAuth).role
   const visibleMenus = menus.filter((menu) => canSeeMenu(menu, role))
-  const activeMenuId = visibleMenus.find(
-    (menu) =>
-      !isDirectMenu(menu) &&
-      menu.sections.some((section) =>
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+
+  const activeMenuId =
+    visibleMenus.find((menu) => {
+      if (isDirectMenu(menu)) return menu.to === pathname
+      return menu.sections.some((section) =>
         section.items.some((item) => item.to === pathname && canSeeMenuItem(item, role)),
-      ),
-  )?.id
-  const firstGroupId = visibleMenus.find((menu) => !isDirectMenu(menu))?.id ?? null
-  const [openId, setOpenId] = useState<string | null>(activeMenuId ?? firstGroupId)
-  const [openSectionKey, setOpenSectionKey] = useState<string | null>(null)
+      )
+    })?.id ?? null
+
+  const openMenu = visibleMenus.find((menu) => menu.id === openMenuId && !isDirectMenu(menu))
+  const highlightedId = openMenuId ?? activeMenuId
+
+  useLayoutEffect(() => {
+    document.body.classList.add('app-bottom-nav')
+    return () => document.body.classList.remove('app-bottom-nav')
+  }, [])
 
   useEffect(() => {
-    setOpenSectionKey(null)
-  }, [pathname, openId])
+    setOpenMenuId(null)
+  }, [pathname])
 
-  useEffect(() => {
-    if (open) return
-    if (window.matchMedia('(max-width: 1023px)').matches) setOpenSectionKey(null)
-  }, [open])
-
-  const closeSidebar = () => {
-    setOpenSectionKey(null)
-    onClose()
+  const openGroup = (menu: GroupMenu) => {
+    setOpenMenuId((current) => (current === menu.id ? null : menu.id))
   }
 
   return (
     <>
-      {open && (
-        <button
-          type="button"
-          className="fixed inset-x-0 top-16 bottom-12 z-30 bg-scrim/30 lg:hidden"
-          aria-label="Close menu"
-          onClick={closeSidebar}
-        />
+      {openMenu && !isDirectMenu(openMenu) && (
+        <div className="fixed inset-x-0 top-16 bottom-[6.5rem] z-40 overflow-y-auto bg-canvas">
+          <MenuPage
+            menu={openMenu}
+            role={role}
+            pathname={pathname}
+            onNavigate={() => setOpenMenuId(null)}
+          />
+        </div>
       )}
-      <aside
-        className={`fixed top-16 bottom-12 left-0 z-40 flex w-64 flex-col border-r border-line bg-canvas px-3 py-4 text-ink transition-transform lg:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
-        }`}
+
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-12 z-40 flex h-14 overflow-x-auto border-y border-line bg-soft text-ink [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-          {visibleMenus.map((menu) => {
-            if (isDirectMenu(menu)) {
-              return (
-                <NavLink
-                  key={menu.id}
-                  to={menu.to}
-                  onClick={closeSidebar}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3 py-2.5 ${menuTextClass} transition ${
-                      isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
-                    }`
-                  }
-                >
-                  <ItemIcon name={menu.icon} />
-                  {menu.label}
-                </NavLink>
-              )
-            }
+        {visibleMenus.map((menu) => {
+          const active = highlightedId === menu.id
 
-            const isOpen = openId === menu.id
-            const containsActive = activeMenuId === menu.id
-
+          if (isDirectMenu(menu)) {
             return (
-              <div key={menu.id}>
-                <button
-                  type="button"
-                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left ${menuTextClass} transition ${
-                    isOpen || containsActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
-                  }`}
-                  aria-expanded={isOpen}
-                  aria-controls={`menu-${menu.id}`}
-                  onClick={() => setOpenId(isOpen ? null : menu.id)}
-                >
-                  <span>{menu.label}</span>
-                  <Chevron open={isOpen} />
-                </button>
-                {isOpen && menu.sections.length > 0 && (
-                  <div id={`menu-${menu.id}`} className="mt-1 mb-2 ml-3 space-y-0.5 border-l border-line pl-2">
-                    {menu.sections.map((section, index) => {
-                      const visibleItems = section.items.filter((item) => canSeeMenuItem(item, role))
-                      if (visibleItems.length === 0) return null
-
-                      if (!section.title) {
-                        return (
-                          <div key={index} className="space-y-0.5">
-                            {visibleItems.map((item) => (
-                              <MenuItemLink key={item.to} item={item} onNavigate={closeSidebar} />
-                            ))}
-                          </div>
-                        )
-                      }
-
-                      const sectionKey = `${menu.id}:${section.title}`
-
-                      return (
-                        <SectionTitle
-                          key={sectionKey}
-                          title={section.title}
-                          items={visibleItems}
-                          pathname={pathname}
-                          open={openSectionKey === sectionKey}
-                          onOpen={() => setOpenSectionKey(sectionKey)}
-                          onClose={() => setOpenSectionKey((current) => (current === sectionKey ? null : current))}
-                          onNavigate={closeSidebar}
-                        />
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
+              <NavLink
+                key={menu.id}
+                to={menu.to}
+                onClick={() => setOpenMenuId(null)}
+                className={`flex min-w-[8.75rem] flex-1 items-center justify-center border-r border-line px-3 text-center text-size font-semibold whitespace-nowrap transition last:border-r-0 ${
+                  active ? 'bg-field text-ink' : 'text-ink-soft hover:bg-hover'
+                }`}
+              >
+                {menu.label}
+              </NavLink>
             )
-          })}
-        </nav>
-      </aside>
+          }
+
+          return (
+            <button
+              key={menu.id}
+              type="button"
+              aria-pressed={openMenuId === menu.id}
+              className={`flex min-w-[8.75rem] flex-1 items-center justify-center border-r border-line px-3 text-center text-size font-semibold whitespace-nowrap transition last:border-r-0 ${
+                active ? 'bg-field text-ink' : 'text-ink-soft hover:bg-hover'
+              }`}
+              onClick={() => openGroup(menu)}
+            >
+              {menu.label}
+            </button>
+          )
+        })}
+      </nav>
     </>
   )
 }
 
-function MenuItemLink({ item, onNavigate }: { item: MenuItem; onNavigate: () => void }) {
+type MenuPageProps = {
+  menu: GroupMenu
+  role: ReturnType<typeof selectAuth>['role']
+  pathname: string
+  onNavigate: () => void
+}
+
+function MenuPage({ menu, role, pathname, onNavigate }: MenuPageProps) {
+  const sections = menu.sections
+    .map((section, index) => ({
+      key: section.title ?? `${menu.id}-${index}`,
+      title: section.title,
+      items: section.items.filter((item) => canSeeMenuItem(item, role)),
+    }))
+    .filter((section) => section.items.length > 0)
+
+  return (
+    <section className="mx-auto w-full px-4 pt-6 pb-8 sm:px-6 lg:px-8">
+      <h1 className="text-heading font-normal tracking-[0.08em] uppercase">{menu.label}</h1>
+
+      {sections.length === 0 ? (
+        <p className="mt-6 text-size text-muted">No options in this menu yet.</p>
+      ) : (
+        <div className="mt-8 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {sections.map((section) => (
+            <div key={section.key}>
+              {section.title ? (
+                <h2 className="mb-3 text-size font-semibold tracking-[0.12em] text-muted uppercase">
+                  {section.title}
+                </h2>
+              ) : null}
+              <div className="space-y-1">
+                {section.items.map((item) => (
+                  <MenuItemLink
+                    key={item.to}
+                    item={item}
+                    active={item.to === pathname}
+                    onNavigate={onNavigate}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function MenuItemLink({
+  item,
+  active,
+  onNavigate,
+}: {
+  item: MenuItem
+  active: boolean
+  onNavigate: () => void
+}) {
   return (
     <NavLink
       to={item.to}
       end
       onClick={onNavigate}
-      className={({ isActive }) =>
-        `flex items-center gap-2.5 rounded-lg px-3 py-2 ${menuTextClass} transition ${
-          isActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
-        }`
-      }
+      className={`flex items-center gap-2.5 rounded-lg px-2 py-2 text-size font-medium transition ${
+        active ? 'bg-soft text-ink' : 'text-ink hover:bg-hover'
+      }`}
     >
       <ItemIcon name={item.icon} />
-      {item.label}
+      <span>{item.label}</span>
     </NavLink>
-  )
-}
-
-type SectionTitleProps = {
-  title: string
-  items: MenuItem[]
-  pathname: string
-  open: boolean
-  onOpen: () => void
-  onClose: () => void
-  onNavigate: () => void
-}
-
-function SectionTitle({ title, items, pathname, open, onOpen, onClose, onNavigate }: SectionTitleProps) {
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const flyoutRef = useRef<HTMLDivElement>(null)
-  const closeTimer = useRef<number | null>(null)
-  const [coords, setCoords] = useState({ top: 0, left: 0 })
-  const containsActive = items.some((item) => item.to === pathname)
-
-  const clearCloseTimer = () => {
-    if (closeTimer.current != null) {
-      window.clearTimeout(closeTimer.current)
-      closeTimer.current = null
-    }
-  }
-
-  const placeFlyout = () => {
-    const rect = triggerRef.current?.getBoundingClientRect()
-    if (!rect) return
-
-    const width = 240
-    const estimatedHeight = Math.min(items.length * 40 + 12, window.innerHeight - 80)
-    let top = rect.top
-    const maxTop = window.innerHeight - estimatedHeight - 56
-    if (top > maxTop) top = Math.max(68, maxTop)
-
-    let left = rect.right + 4
-    if (left + width > window.innerWidth - 8) {
-      left = Math.max(8, window.innerWidth - width - 8)
-    }
-
-    setCoords({ top, left })
-  }
-
-  const openFlyout = () => {
-    clearCloseTimer()
-    placeFlyout()
-    onOpen()
-  }
-
-  const scheduleClose = () => {
-    clearCloseTimer()
-    closeTimer.current = window.setTimeout(() => onClose(), 140)
-  }
-
-  useEffect(() => {
-    return () => clearCloseTimer()
-  }, [])
-
-  useEffect(() => {
-    if (!open) return
-
-    const update = () => placeFlyout()
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (triggerRef.current?.contains(target) || flyoutRef.current?.contains(target)) return
-      onClose()
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-
-    window.addEventListener('scroll', update, true)
-    window.addEventListener('resize', update)
-    window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('scroll', update, true)
-      window.removeEventListener('resize', update)
-      window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open, items.length])
-
-  return (
-    <div onMouseEnter={openFlyout} onMouseLeave={scheduleClose}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left ${menuTextClass} transition ${
-          open || containsActive ? 'bg-soft text-ink' : 'text-ink-soft hover:bg-hover'
-        }`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => openFlyout()}
-        onFocus={openFlyout}
-      >
-        <span>{title}</span>
-        <RightChevron />
-      </button>
-      {open &&
-        createPortal(
-          <div
-            ref={flyoutRef}
-            className="fixed z-[60] w-60 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg"
-            style={{ top: coords.top, left: coords.left }}
-            role="menu"
-            aria-label={title}
-            onMouseEnter={openFlyout}
-            onMouseLeave={scheduleClose}
-          >
-            <div className="max-h-[min(24rem,calc(100svh-8rem))] space-y-0.5 overflow-y-auto">
-              {items.map((item) => (
-                <MenuItemLink key={item.to} item={item} onNavigate={onNavigate} />
-              ))}
-            </div>
-          </div>,
-          document.body,
-        )}
-    </div>
-  )
-}
-
-function Chevron({ open }: { open: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  )
-}
-
-function RightChevron() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-4 w-4 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
   )
 }
 
 function ItemIcon({ name }: { name?: MenuIcon }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       {iconPath(name)}
     </svg>
   )

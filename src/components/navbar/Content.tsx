@@ -7,7 +7,7 @@ type ContentProps = {
 
 const Content = ({ children }: ContentProps) => {
   return (
-    <div className="min-h-svh pt-16 pb-12 lg:pl-64">
+    <div className="min-h-svh pt-16 pb-[var(--app-chrome-bottom,3rem)] lg:pl-[var(--app-nav-left,16rem)]">
       <div
         className={`mx-auto w-full px-4 py-6 sm:px-6 lg:px-8 `}
       >

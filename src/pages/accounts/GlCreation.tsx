@@ -27,12 +27,12 @@ const NAME_MAX = 255
 const PAGE_LIMIT = 10
 
 const groupTones = [
-  { idle: 'bg-accent text-white', selected: 'bg-accent-hover text-white ring-2 ring-accent ring-offset-2 ring-offset-canvas' },
-  { idle: 'bg-[#b42318] text-white', selected: 'bg-[#9c1e14] text-white ring-2 ring-[#b42318] ring-offset-2 ring-offset-canvas' },
-  { idle: 'bg-[#1d4e89] text-white', selected: 'bg-[#173e6c] text-white ring-2 ring-[#1d4e89] ring-offset-2 ring-offset-canvas' },
-  { idle: 'bg-[#4b5563] text-white', selected: 'bg-[#374151] text-white ring-2 ring-[#4b5563] ring-offset-2 ring-offset-canvas' },
-  { idle: 'bg-[#8a6a2f] text-white', selected: 'bg-[#6f5526] text-white ring-2 ring-[#8a6a2f] ring-offset-2 ring-offset-canvas' },
-  { idle: 'bg-[#3f3f46] text-white', selected: 'bg-[#27272a] text-white ring-2 ring-[#3f3f46] ring-offset-2 ring-offset-canvas' },
+  { idle: 'bg-soft text-ink', selected: 'bg-field text-ink ring-2 ring-accent/35 ring-offset-2 ring-offset-canvas' },
+  { idle: 'bg-hover text-ink', selected: 'bg-field text-ink ring-2 ring-accent/35 ring-offset-2 ring-offset-canvas' },
+  { idle: 'bg-stripe text-ink', selected: 'bg-soft text-ink ring-2 ring-accent/35 ring-offset-2 ring-offset-canvas' },
+  { idle: 'bg-line text-ink', selected: 'bg-field text-ink ring-2 ring-accent/35 ring-offset-2 ring-offset-canvas' },
+  { idle: 'bg-canvas text-ink', selected: 'bg-hover text-ink ring-2 ring-accent/35 ring-offset-2 ring-offset-canvas' },
+  { idle: 'bg-line-soft text-ink', selected: 'bg-soft text-ink ring-2 ring-accent/35 ring-offset-2 ring-offset-canvas' },
 ] as const
 
 const GlCreation = () => {
@@ -130,7 +130,7 @@ const GlCreation = () => {
             </p>
           )}
         </div>
-        <div className="flex min-w-0 items-center gap-2 sm:ml-auto">
+        {/* <div className="flex min-w-0 items-center gap-2 sm:ml-auto">
           <input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
@@ -147,7 +147,7 @@ const GlCreation = () => {
               Add group
             </button>
           )}
-        </div>
+        </div> */}
       </div>
 
       <div className="mt-5 rounded-2xl border border-line bg-surface px-4 py-5 sm:px-6">
@@ -185,7 +185,7 @@ const GlCreation = () => {
               return (
                 <div
                   key={group.uuid}
-                  className={`flex min-w-[7.5rem] max-w-[11rem] overflow-hidden rounded-lg shadow-[0_1px_0_rgba(16,33,28,0.06)] ${
+                  className={`flex min-w-[7.5rem] max-w-[11rem] overflow-hidden rounded-lg border border-line shadow-[0_1px_0_rgba(16,33,28,0.06)] ${
                     selected ? tone.selected : tone.idle
                   }`}
                 >
@@ -198,18 +198,18 @@ const GlCreation = () => {
                     }}
                     aria-pressed={selected}
                   >
-                    <span className="text-size font-semibold tracking-[0.12em] text-white/75">
+                    <span className="text-size font-semibold tracking-[0.12em] text-label">
                       {group.ACGCODE}
                     </span>
                     <span className="w-full truncate text-size font-semibold">{group.name}</span>
                   </button>
-                  {canManage && (
-                    <div className="flex flex-col items-center justify-center border-l border-white/15 px-0.5 py-0.5">
+                  {/* {canManage && (
+                    <div className="flex flex-col items-center justify-center border-l border-line px-0.5 py-0.5">
                       <button
                         type="button"
                         aria-label={`Edit ${group.name}`}
                         title="Edit"
-                        className="flex h-6 w-6 items-center justify-center rounded-md text-white/90 hover:bg-white/15"
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-ink-soft hover:bg-hover"
                         onClick={() => setEditing(group)}
                       >
                         <PencilIcon className="h-3.5 w-3.5" />
@@ -218,13 +218,13 @@ const GlCreation = () => {
                         type="button"
                         aria-label={`Delete ${group.name}`}
                         title="Delete"
-                        className="flex h-6 w-6 items-center justify-center rounded-md text-white/90 hover:bg-white/15"
+                        className="flex h-6 w-6 items-center justify-center rounded-md text-ink-soft hover:bg-hover"
                         onClick={() => setRemoving(group)}
                       >
                         <TrashIcon className="h-3.5 w-3.5" />
                       </button>
                     </div>
-                  )}
+                  )} */}
                 </div>
               )
             })}
@@ -407,10 +407,10 @@ function GroupLevelPanel({
 
   return (
     <section className="flex min-h-[22rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface font-sans text-size">
-      <div className="flex flex-col gap-3 border-b border-line bg-accent px-4 py-2.5 text-white sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 border-b border-line bg-soft px-4 py-2.5 text-ink sm:flex-row sm:items-center">
         <div className="min-w-0">
           <p className="text-size font-semibold">Group Level</p>
-          <p className="truncate text-size text-white/80">
+          <p className="truncate text-size text-ink-soft">
             {group ? `${group.ACGCODE} ${group.name}` : 'Select a group'}
           </p>
         </div>
@@ -421,13 +421,13 @@ function GroupLevelPanel({
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Search Group Level"
               aria-label="Search Group Level"
-              className="h-9 min-w-0 flex-1 rounded-lg border border-white/30 bg-white px-3 text-size text-ink outline-none focus:border-white sm:max-w-48 sm:flex-none"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-surface px-3 text-size text-ink outline-none focus:border-accent sm:max-w-48 sm:flex-none"
             />
             {canManage && (
               <>
                 <button
                   type="button"
-                  className="h-9 rounded-lg bg-white px-3 text-size font-semibold text-accent hover:bg-soft"
+                  className="h-9 rounded-lg border border-line bg-surface px-3 text-size font-semibold text-accent hover:bg-hover"
                   onClick={() => setCreating(true)}
                 >
                   New
@@ -743,10 +743,10 @@ function LedgerLevelPanel({
 
   return (
     <section className="flex min-h-[22rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface font-sans text-size">
-      <div className="flex flex-col gap-3 border-b border-line bg-accent px-4 py-2.5 text-white sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 border-b border-line bg-soft px-4 py-2.5 text-ink sm:flex-row sm:items-center">
         <div className="min-w-0">
           <p className="text-size font-semibold">Ledger Level</p>
-          <p className="truncate text-size text-white/80">
+          <p className="truncate text-size text-ink-soft">
             {subGroup ? `${subGroup.ACGCODE} ${subGroup.name}` : 'Select a sub group'}
           </p>
         </div>
@@ -757,13 +757,13 @@ function LedgerLevelPanel({
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Search Ledger Accounts"
               aria-label="Search Ledger Accounts"
-              className="h-9 min-w-0 flex-1 rounded-lg border border-white/30 bg-white px-3 text-size text-ink outline-none focus:border-white sm:max-w-48 sm:flex-none"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-field bg-surface px-3 text-size text-ink outline-none focus:border-accent sm:max-w-48 sm:flex-none"
             />
             {canManage && (
               <>
                 <button
                   type="button"
-                  className="h-9 rounded-lg bg-white px-3 text-size font-semibold text-accent hover:bg-soft"
+                  className="h-9 rounded-lg border border-line bg-surface px-3 text-size font-semibold text-accent hover:bg-hover"
                   onClick={() => setCreating(true)}
                 >
                   New

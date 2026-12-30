@@ -21,7 +21,7 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="flex h-10 w-10 items-center justify-center rounded-xl text-accent hover:bg-hover lg:hidden"
+          className="app-menu-toggle flex h-10 w-10 items-center justify-center rounded-xl text-accent hover:bg-hover lg:hidden"
           aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={sidebarOpen}
           onClick={onToggleSidebar}

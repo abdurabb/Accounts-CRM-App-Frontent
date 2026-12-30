@@ -1,12 +1,13 @@
 /* Load the app font. If you change --font-family below, update this import to match. */
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap');
+/* @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap'); */
 
 @import "tailwindcss";
 
 /* App colors, type sizes, and font, including the login screen. Change these values to restyle the app. */
 @theme {
   /* Change this one value to update the font across the whole app. */
-  --font-family: "Manrope", sans-serif;
+  /* --font-family: "Manrope", sans-serif; */
+  --font-family: "Calibri", sans-serif;
   --font-sans: var(--font-family);
 
   --color-canvas: #e7f6ee;
@@ -101,12 +102,12 @@
   inset: 0;
   background-color: var(--color-watermark);
   opacity: 0.16;
-  -webkit-mask-image: url("/currency-watermark.svg?v=7");
-  mask-image: url("/currency-watermark.svg?v=7");
+  -webkit-mask-image: url("/currency-watermark.svg?v=8");
+  mask-image: url("/currency-watermark.svg?v=8");
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
-  -webkit-mask-size: 195.6px 128px;
-  mask-size: 195.6px 128px;
+  -webkit-mask-size: 336px 149px;
+  mask-size: 336px 149px;
   -webkit-mask-attachment: fixed;
   mask-attachment: fixed;
 }

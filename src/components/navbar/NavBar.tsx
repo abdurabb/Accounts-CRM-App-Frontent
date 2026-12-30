@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import ConfirmModal from '../ConfirmModal'
 import LedgerList from '../../pages/ledger/LedgerList'
-import { clearCredentials, selectAuth } from '../../redux/auth/authSlice'
-import { openLedgerList } from '../../redux/ledger/ledgerSlice'
-import { useAppDispatch, useAppSelector } from '../../redux/hooks'
+import { clearCredentials } from '../../redux/auth/authSlice'
+import { useAppDispatch } from '../../redux/hooks'
 
 type NavBarProps = {
   sidebarOpen: boolean
@@ -13,7 +12,6 @@ type NavBarProps = {
 
 const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
   const dispatch = useAppDispatch()
-  const role = useAppSelector(selectAuth).role
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmingLogout, setConfirmingLogout] = useState(false)
 
@@ -36,18 +34,6 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
       </div>
 
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          className="rounded-lg bg-accent px-2 py-1 text-size font-semibold text-white hover:bg-accent-hover"
-          onClick={() => dispatch(openLedgerList())}
-        >
-          Open Ledger
-        </button>
-        {role && (
-          <span className="rounded-lg bg-soft px-2 py-1 text-size font-semibold tracking-[0.14em] text-accent-ink uppercase">
-            {role}
-          </span>
-        )}
         <div
           className="group relative"
           onMouseEnter={() => setMenuOpen(true)}
@@ -55,12 +41,16 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
         >
           <button
             type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-accent hover:bg-hover"
+            className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-line bg-[#e9eaee] hover:opacity-90"
             aria-label="Account menu"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((open) => !open)}
           >
-            <SettingsIcon />
+            <img
+              src="/avatar-placeholder.png"
+              alt=""
+              className="h-full w-full object-cover"
+            />
           </button>
           <div className={`absolute right-0 top-full z-50 w-44 pt-2 ${menuOpen ? 'visible' : 'invisible'} group-hover:visible`}>
             <div className="rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg">
@@ -111,15 +101,6 @@ function CloseIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
       <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  )
-}
-
-function SettingsIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6" />
     </svg>
   )
 }

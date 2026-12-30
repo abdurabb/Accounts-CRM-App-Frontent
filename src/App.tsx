@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import LoggedInRoute from './components/protectRoutes/LoggedInRoute'
 import LoggedOutRoute from './components/protectRoutes/LoggedOutRoute'
 import HomeLayout from './layout/Home'
+import AuthLayout from './layout/AuthLayout'
 import Login from './pages/auth/Login'
 import Home from './pages/Home'
 import EmployeeDetails from './pages/employees/EmployeeDetails'
@@ -48,7 +49,9 @@ function App() {
           </Route>
 
           <Route element={<LoggedOutRoute />}>
-            <Route path="/login" element={<Login />} />
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<Login />} />
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>

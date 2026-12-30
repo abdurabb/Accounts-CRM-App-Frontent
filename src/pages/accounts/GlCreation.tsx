@@ -39,15 +39,13 @@ const GlCreation = () => {
   const role = useAppSelector(selectAuth).role
   const canManage = role === 'owner'
 
-  const [searchInput, setSearchInput] = useState('')
-  const search = useDebounce(searchInput.trim(), 300)
   const [selectedUuid, setSelectedUuid] = useState<string | null>(null)
   const [selectedSubGroup, setSelectedSubGroup] = useState<AcSubGroup | null>(null)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<AcGroup | null>(null)
   const [removing, setRemoving] = useState<AcGroup | null>(null)
 
-  const groupsQuery = useAcGroups(search)
+  const groupsQuery = useAcGroups('')
   const createGroup = useCreateAcGroup()
   const updateGroup = useUpdateAcGroup()
   const deleteGroup = useDeleteAcGroup()
@@ -130,24 +128,6 @@ const GlCreation = () => {
             </p>
           )}
         </div>
-        {/* <div className="flex min-w-0 items-center gap-2 sm:ml-auto">
-          <input
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search groups"
-            aria-label="Search account groups"
-            className="h-10 min-w-0 flex-1 rounded-xl border border-field bg-surface px-3.5 text-size outline-none focus:border-accent focus:ring-4 focus:ring-accent/10 sm:w-56 sm:flex-none"
-          />
-          {canManage && (
-            <button
-              type="button"
-              className="h-10 shrink-0 rounded-xl bg-accent px-3.5 text-size font-semibold whitespace-nowrap text-white hover:bg-accent-hover"
-              onClick={() => setCreating(true)}
-            >
-              Add group
-            </button>
-          )}
-        </div> */}
       </div>
 
       <div className="mt-5 rounded-2xl border border-line bg-surface px-4 py-5 sm:px-6">
@@ -172,7 +152,7 @@ const GlCreation = () => {
 
         {groupsQuery.isSuccess && groups.length === 0 && (
           <p className="py-6 text-center text-size text-muted">
-            {search ? 'No groups match this search.' : 'No account groups yet.'}
+            No account groups yet.
           </p>
         )}
 

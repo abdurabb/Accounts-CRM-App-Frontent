@@ -287,13 +287,13 @@ export const menus: AppMenu[] = [
       },
     ],
   },
-  {
-    id: 'employees',
-    label: 'Employees',
-    to: '/employees',
-    icon: 'people',
-    roles: ['owner'],
-  },
+  // {
+  //   id: 'employees',
+  //   label: 'Employees',
+  //   to: '/employees',
+  //   icon: 'people',
+  //   roles: ['owner'],
+  // },
 ]
 
 export function findMenuItem(pathname: string) {

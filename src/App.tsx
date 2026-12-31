@@ -9,9 +9,9 @@ import Home from './pages/Home'
 import EmployeeDetails from './pages/employees/EmployeeDetails'
 import Employees from './pages/employees/Employees'
 import MenuScreen from './pages/MenuScreen'
-import VoucherAnalysis from './pages/accounts/VoucherAnalysis'
 import GlCreation from './pages/accounts/GlCreation'
 import { menuScreenRoles, mainAccountRoles } from './components/navbar/menus'
+import { windowScreens } from './components/windowScreens/windowScreenRegistry'
 
 function App() {
   return (
@@ -38,8 +38,13 @@ function App() {
                 <Route path="/employees" element={<Employees />} />
                 <Route path="/employees/:uuid" element={<EmployeeDetails />} />
               </Route>
+              {/* WindowScreenProvider opens these screens and returns to the previous page. */}
+              {windowScreens.map((screen) => (
+                <Route key={screen.path} element={<LoggedInRoute roles={screen.roles} />}>
+                  <Route path={screen.path} element={null} />
+                </Route>
+              ))}
               <Route element={<LoggedInRoute roles={mainAccountRoles} />}>
-                <Route path="/accounts/journal-voucher" element={<VoucherAnalysis />} />
                 <Route path="/accounts/gl-creation" element={<GlCreation />} />
               </Route>
               <Route element={<LoggedInRoute roles={menuScreenRoles} redirectTo="/employees" />}>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import ConfirmModal from '../ConfirmModal'
 import LedgerList from '../../pages/ledger/LedgerList'
 import { clearCredentials } from '../../redux/auth/authSlice'
@@ -12,12 +12,13 @@ type NavBarProps = {
 
 const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmingLogout, setConfirmingLogout] = useState(false)
 
   return (
     <>
-    <header className="shell-watermark fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between border-b border-line px-4 text-ink sm:px-6">
+    <header className="shell-watermark fixed inset-x-0 top-0 z-50 flex h-12 items-center justify-between border-b border-line px-4 text-ink sm:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -54,6 +55,16 @@ const NavBar = ({ sidebarOpen, onToggleSidebar }: NavBarProps) => {
           </button>
           <div className={`absolute right-0 top-full z-50 w-44 pt-2 ${menuOpen ? 'visible' : 'invisible'} group-hover:visible`}>
             <div className="rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg">
+              <button
+                type="button"
+                className="flex w-full rounded-xl px-3 py-2 text-left text-size font-semibold hover:bg-hover"
+                onClick={() => {
+                  setMenuOpen(false)
+                  navigate('/')
+                }}
+              >
+                Profile
+              </button>
               <button
                 type="button"
                 className="flex w-full rounded-xl px-3 py-2 text-left text-size font-semibold hover:bg-hover"

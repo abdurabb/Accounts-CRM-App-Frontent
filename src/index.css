@@ -89,9 +89,19 @@
   background-color: var(--color-canvas);
 }
 
+body {
+  /* Footer is 3rem while it is on the page. Commenting <Footer /> removes it, so this becomes 0. */
+  --app-footer-height: 0px;
+}
+
+body:has(footer) {
+  --app-footer-height: 3rem;
+}
+
 body.app-bottom-nav {
   --app-nav-left: 0px;
-  --app-chrome-bottom: 6.5rem;
+  --app-menu-height: 3.5rem;
+  --app-chrome-bottom: calc(var(--app-footer-height) + var(--app-menu-height));
 }
 
 body.app-bottom-nav .app-menu-toggle {

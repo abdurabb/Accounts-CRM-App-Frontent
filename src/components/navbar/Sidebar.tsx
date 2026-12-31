@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { selectAuth } from '../../redux/auth/authSlice'
 import { useAppSelector } from '../../redux/hooks'
+import { useWindowScreenManager } from '../windowScreens/windowScreenContext'
 import {
   canSeeMenu,
   canSeeMenuItem,
@@ -18,10 +19,14 @@ type SidebarProps = {
 }
 
 const Sidebar = (_props: SidebarProps) => {
-  const { pathname } = useLocation()
+  const { pathname, key: locationKey } = useLocation()
   const role = useAppSelector(selectAuth).role
+  const { hasOpenWindows } = useWindowScreenManager()
   const visibleMenus = menus.filter((menu) => canSeeMenu(menu, role))
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [openedMenu, setOpenedMenu] = useState<{ id: string; locationKey: string } | null>(null)
+  // Tied to one navigation entry, so any navigation closes the menu, even to the current page.
+  const openMenuId = openedMenu?.locationKey === locationKey ? openedMenu.id : null
+  const setOpenMenuId = (id: string | null) => setOpenedMenu(id ? { id, locationKey } : null)
 
   const activeMenuId =
     visibleMenus.find((menu) => {
@@ -39,18 +44,20 @@ const Sidebar = (_props: SidebarProps) => {
     return () => document.body.classList.remove('app-bottom-nav')
   }, [])
 
-  useEffect(() => {
-    setOpenMenuId(null)
-  }, [pathname])
-
   const openGroup = (menu: GroupMenu) => {
-    setOpenMenuId((current) => (current === menu.id ? null : menu.id))
+    setOpenMenuId(openMenuId === menu.id ? null : menu.id)
   }
 
   return (
     <>
       {openMenu && !isDirectMenu(openMenu) && (
-        <div className="fixed inset-x-0 top-16 bottom-[6.5rem] z-40 overflow-y-auto bg-canvas">
+        <div
+          className={`fixed inset-x-0 top-12 z-40 overflow-y-auto bg-canvas pt-4 ${
+            hasOpenWindows
+              ? 'bottom-[calc(var(--app-chrome-bottom)+2.5rem)]'
+              : 'bottom-[var(--app-chrome-bottom)]'
+          }`}
+        >
           <MenuPage
             menu={openMenu}
             role={role}
@@ -62,7 +69,7 @@ const Sidebar = (_props: SidebarProps) => {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-12 z-40 flex h-14 overflow-x-auto border-y border-line bg-soft text-ink [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="fixed inset-x-0 bottom-[var(--app-footer-height)] z-40 flex h-14 overflow-x-auto border-y border-line bg-soft text-ink [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {visibleMenus.map((menu) => {
           const active = highlightedId === menu.id
@@ -159,11 +166,18 @@ function MenuItemLink({
   active: boolean
   onNavigate: () => void
 }) {
+  const { openWindow } = useWindowScreenManager()
+
   return (
     <NavLink
       to={item.to}
       end
-      onClick={onNavigate}
+      onClick={(event) => {
+        onNavigate()
+        const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        // Open windows in place so the current page stays as it is behind them.
+        if (!newTab && openWindow(item.to)) event.preventDefault()
+      }}
       className={`flex items-center gap-2.5 rounded-lg px-2 py-2 text-size font-medium transition ${
         active ? 'bg-soft text-ink' : 'text-ink hover:bg-hover'
       }`}

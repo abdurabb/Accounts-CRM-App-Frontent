@@ -22,7 +22,7 @@ const resizeHandles: { edge: Edge; className: string }[] = [
 ]
 
 const controlClass =
-  'flex h-full w-11 items-center justify-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70'
+  'flex h-full w-11 items-center justify-center transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40'
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max))
 
@@ -68,10 +68,12 @@ type WindowScreenProps = {
   children: ReactNode
   /** Overrides the title set in windowScreenRegistry.ts. */
   title?: string
+  /** Keep the accessible title, but hide it from the window bar. */
+  hideTitle?: boolean
 }
 
 /** Desktop-style window frame. Wrap the content of any page listed in windowScreenRegistry.ts with it. */
-const WindowScreen = ({ children, title }: WindowScreenProps) => {
+const WindowScreen = ({ children, title, hideTitle = false }: WindowScreenProps) => {
   const controls = useWindowScreen()
   const { active, minimized, maximized, zIndex, cascade, workspace, defaultSize } = controls
   const titleId = useId()
@@ -137,11 +139,11 @@ const WindowScreen = ({ children, title }: WindowScreenProps) => {
       style={rect ? { zIndex, left: rect.x, top: rect.y, width: rect.width, height: rect.height } : { zIndex }}
       className={`pointer-events-auto absolute flex-col bg-surface text-size text-ink outline-none ${
         minimized ? 'hidden' : 'flex'
-      } ${rect ? 'border border-ink-soft shadow-2xl' : 'inset-0'}`}
+      } ${rect ? 'border border-line shadow-2xl' : 'inset-0'}`}
     >
       <header
-        className={`flex h-9 shrink-0 items-center justify-between text-white select-none ${
-          active ? 'bg-ink' : 'bg-ink-soft'
+        className={`flex h-9 shrink-0 items-center justify-between border-b border-line text-ink select-none ${
+          active ? 'bg-soft' : 'bg-stripe'
         } ${floating ? 'cursor-move touch-none' : ''}`}
         onPointerDown={(event) => startDrag(event)}
         onDoubleClick={(event) => {
@@ -150,13 +152,16 @@ const WindowScreen = ({ children, title }: WindowScreenProps) => {
         }}
         {...dragHandlers}
       >
-        <h2 id={titleId} className="truncate px-3 text-heading font-semibold tracking-wide">
+        <h2
+          id={titleId}
+          className={hideTitle ? 'sr-only' : 'truncate px-3 text-heading font-semibold tracking-wide'}
+        >
           {label}
         </h2>
-        <div className="flex h-full shrink-0">
+        <div className="ml-auto flex h-full shrink-0">
           <button
             type="button"
-            className={`${controlClass} hover:bg-white/15`}
+            className={`${controlClass} hover:bg-hover`}
             aria-label={`Minimize ${label}`}
             title="Minimize"
             onClick={controls.minimize}
@@ -166,7 +171,7 @@ const WindowScreen = ({ children, title }: WindowScreenProps) => {
           {!compact && (
             <button
               type="button"
-              className={`${controlClass} hover:bg-white/15`}
+              className={`${controlClass} hover:bg-hover`}
               aria-label={maximized ? `Restore ${label}` : `Maximize ${label}`}
               title={maximized ? 'Restore' : 'Full screen'}
               onClick={controls.toggleMaximize}

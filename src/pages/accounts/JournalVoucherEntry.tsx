@@ -42,13 +42,13 @@ type VoucherLine = {
 }
 
 const headerFieldClass =
-  'h-8 min-w-0 border border-white/35 bg-surface px-2.5 text-size text-ink outline-none focus:border-white focus:ring-2 focus:ring-white/25'
+  'h-8 min-w-0 border border-field bg-surface px-2.5 text-size text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20'
 const cellClass =
   'h-10 w-full min-w-0 bg-transparent px-2.5 text-size outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-accent disabled:cursor-not-allowed'
 const lockedCellClass = `${cellClass} cursor-default text-ink-soft`
 const actionButtonClass =
   'min-w-20 border px-4 py-1.5 text-size font-semibold whitespace-nowrap transition-colors disabled:opacity-50'
-const thClass = 'border-l border-white/15 px-2.5 py-2.5 font-semibold whitespace-nowrap'
+const thClass = 'border-l border-line px-2.5 py-2.5 font-semibold whitespace-nowrap'
 const tdClass = 'border-l border-line'
 const computedClass = `${tdClass} bg-soft/40 px-2.5 text-right tabular-nums`
 const checkboxClass = 'size-4 cursor-pointer align-middle accent-accent disabled:cursor-not-allowed'
@@ -368,7 +368,7 @@ const JournalVoucherEntry = () => {
   }
 
   return (
-    <WindowScreen>
+    <WindowScreen hideTitle>
       <form
         className="flex flex-1 flex-col bg-surface text-size"
         noValidate
@@ -381,36 +381,41 @@ const JournalVoucherEntry = () => {
           event.preventDefault()
         }}
       >
-        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 bg-accent px-4 py-3 text-white">
-          <label className="flex min-w-0 items-center gap-1.5">
-            <span className="shrink-0 text-size font-semibold tracking-wide uppercase">Type</span>
-            <select
-              value={selectedVoucherType}
-              onChange={(event) => setVoucherType(event.target.value)}
-              className={`${headerFieldClass} min-w-[8.5rem] font-semibold`}
-              disabled={typesLoading || voucherTypes.length === 0}
-              aria-label="Voucher type"
-            >
-              {typesLoading && <option value="">Loading…</option>}
-              {!typesLoading && voucherTypes.length === 0 && <option value="">No types</option>}
-              {voucherTypes.map((type) => (
-                <option key={type.uuid} value={type.value}>
-                  {type.value}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <span className="shrink-0 text-size font-semibold tracking-wide uppercase">No</span>
-            <input
-              value={voucherNo}
-              readOnly
-              aria-label="Voucher number"
-              className={`${headerFieldClass} w-28 cursor-default text-center font-semibold`}
-            />
-          </label>
-          <label className="flex items-center gap-1.5">
-            <span className="shrink-0 text-size font-semibold tracking-wide uppercase">Date</span>
+        <div className="grid shrink-0 grid-cols-1 items-center gap-x-4 gap-y-2 border-b border-line bg-soft px-4 py-3 text-ink sm:grid-cols-[1fr_auto_1fr]">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 sm:flex-nowrap">
+            <label className="flex min-w-0 items-center gap-1.5">
+              <span className="shrink-0 text-size font-semibold tracking-wide text-label uppercase">Type</span>
+              <select
+                value={selectedVoucherType}
+                onChange={(event) => setVoucherType(event.target.value)}
+                className={`${headerFieldClass} min-w-[8.5rem] font-semibold`}
+                disabled={typesLoading || voucherTypes.length === 0}
+                aria-label="Voucher type"
+              >
+                {typesLoading && <option value="">Loading…</option>}
+                {!typesLoading && voucherTypes.length === 0 && <option value="">No types</option>}
+                {voucherTypes.map((type) => (
+                  <option key={type.uuid} value={type.value}>
+                    {type.value}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-1.5">
+              <span className="shrink-0 text-size font-semibold tracking-wide text-label uppercase">No</span>
+              <input
+                value={voucherNo}
+                readOnly
+                aria-label="Voucher number"
+                className={`${headerFieldClass} w-28 cursor-default text-center font-semibold`}
+              />
+            </label>
+          </div>
+          <h1 className="text-center text-heading font-semibold tracking-wide text-accent-ink">
+            Journal Voucher Entry
+          </h1>
+          <label className="flex items-center gap-1.5 sm:justify-self-end">
+            <span className="shrink-0 text-size font-semibold tracking-wide text-label uppercase">Date</span>
             <input
               type="date"
               value={voucherDate}
@@ -427,8 +432,8 @@ const JournalVoucherEntry = () => {
             className="max-h-full min-h-0 overflow-auto border border-field bg-surface"
             onKeyDown={handleGridKeyDown}
           >
-            <table className="w-full min-w-[1600px] border-collapse text-left text-size">
-              <thead className="sticky top-0 z-10 bg-ink-soft text-white">
+            <table className="w-full min-w-[1680px] border-collapse text-left text-size">
+              <thead className="sticky top-0 z-10 border-b border-line bg-stripe text-label">
                 <tr>
                   <th className="w-11 px-2.5 py-2.5 text-center">
                     <input
@@ -443,24 +448,25 @@ const JournalVoucherEntry = () => {
                       aria-label="Select all rows"
                     />
                   </th>
+                  <th className={`${thClass} w-12 text-center`}>S.No</th>
                   <th className={thClass}>Account</th>
                   <th className={thClass}>Account Name</th>
                   <th className={thClass}>Reference</th>
                   <th className={thClass}>Description</th>
-                  <th className={`${thClass} text-center`}>TY</th>
+                  <th className={`${thClass} text-center`}>Cr/Dr</th>
                   <th className={`${thClass} text-right`}>Amount</th>
-                  <th className={thClass}>Cur</th>
+                  <th className={thClass}>Currency</th>
                   <th className={`${thClass} text-right`}>Rate</th>
                   <th className={`${thClass} text-right`}>FC Amount</th>
-                  <th className={`${thClass} text-right`}>Vat%</th>
+                  <th className={`${thClass} text-right`}>VAT %</th>
                   <th className={`${thClass} text-right`}>Total</th>
-                  <th className={`${thClass} text-right`}>VatAmt</th>
+                  <th className={`${thClass} text-right`}>VAT Amt</th>
                   <th className={thClass}>Chq No</th>
                   <th className={thClass}>Chq Date</th>
                   <th className={thClass}>Bank</th>
                   <th className={thClass}>Pdc Acc</th>
-                  <th className={thClass}>JobCode</th>
-                  <th className={thClass}>Trn</th>
+                  <th className={thClass}>Job Code</th>
+                  <th className={thClass}>TRN</th>
                 </tr>
               </thead>
               <tbody>
@@ -493,6 +499,7 @@ const JournalVoucherEntry = () => {
                           aria-label={`Select row ${index + 1}`}
                         />
                       </td>
+                      <td className={`${tdClass} w-12 px-2.5 text-center tabular-nums`}>{index + 1}</td>
                       <td className={`${tdClass} min-w-[10rem] ${line.accountLocked ? 'bg-soft/40' : ''}`}>
                         <div className="flex items-center pr-1.5">
                           <input
@@ -542,12 +549,14 @@ const JournalVoucherEntry = () => {
                           {...cell(3)}
                         />
                       </td>
-                      <td className={`${tdClass} min-w-[4.75rem] p-1`}>
+                      <td className={`${tdClass} min-w-[5.75rem] p-1`}>
                         <button
                           type="button"
                           onClick={() => updateLine(line.id, { ty: line.ty === 'D' ? 'C' : 'D' })}
-                          className={`flex h-8 w-full items-center justify-between gap-1.5 px-2 text-size font-bold text-white outline-none focus-visible:ring-2 focus-visible:ring-ink ${
-                            line.ty === 'D' ? 'bg-accent enabled:hover:bg-accent-hover' : 'bg-danger enabled:hover:bg-danger-hover'
+                          className={`flex h-8 w-full items-center justify-between gap-1.5 px-2 text-size font-bold outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                            line.ty === 'D'
+                              ? 'bg-soft text-accent-ink enabled:hover:bg-hover'
+                              : 'bg-danger-soft text-danger-ink enabled:hover:bg-danger-soft'
                           }`}
                           aria-label={`Type ${index + 1}: ${line.ty}`}
                           title="Click to switch between D and C"
@@ -575,7 +584,7 @@ const JournalVoucherEntry = () => {
                           {...cell(5)}
                         />
                       </td>
-                      <td className={`${tdClass} min-w-[6.25rem]`}>
+                      <td className={`${tdClass} min-w-[7rem]`}>
                         <select
                           value={line.currency}
                           onChange={(event) =>
@@ -662,7 +671,7 @@ const JournalVoucherEntry = () => {
                           {...cell(12)}
                         />
                       </td>
-                      <td className={`${tdClass} min-w-[6.5rem]`}>
+                      <td className={`${tdClass} min-w-[7rem]`}>
                         <input
                           value={line.jobCode}
                           onChange={(event) => updateLine(line.id, { jobCode: event.target.value })}
@@ -752,7 +761,7 @@ const JournalVoucherEntry = () => {
             </button>
             <button
               type="button"
-              className={`${actionButtonClass} border-accent bg-accent text-white hover:border-accent-hover hover:bg-accent-hover`}
+              className={`${actionButtonClass} border-field bg-soft text-accent-ink hover:bg-hover`}
               onClick={addLine}
             >
               Add
@@ -771,7 +780,7 @@ const JournalVoucherEntry = () => {
             </button>
             <button
               type="submit"
-              className={`${actionButtonClass} border-accent bg-accent text-white enabled:hover:border-accent-hover enabled:hover:bg-accent-hover`}
+              className={`${actionButtonClass} border-field bg-soft text-accent-ink enabled:hover:bg-hover`}
               disabled={typesLoading || voucherTypes.length === 0}
             >
               Save

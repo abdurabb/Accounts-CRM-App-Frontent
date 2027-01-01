@@ -8,17 +8,19 @@ import {
 } from 'react'
 import { toast } from 'react-toastify'
 import { apiErrorMessage } from '../../apis/apiError'
+import { useCurrencies } from '../../apis/currencies'
 import { useVoucherTypes } from '../../apis/vouchers'
 import { WindowScreen, useWindowScreen } from '../../components/windowScreens'
 import { useAppDispatch, useAppSelector } from '../../redux/hooks'
 import { clearLedgerPick, openLedgerPick, selectLedgerState } from '../../redux/ledger/ledgerSlice'
+import type { Currency } from '../../types/currencies'
 import type { VoucherType } from '../../types/vouchers'
 
 const voucherTypePage = 1
 const voucherTypeLimit = 100
-const currencies = ['AED', 'USD', 'EUR', 'SAR', 'INR'] as const
-const GRID_COL_COUNT = 15
-const MIN_ROWS = 3
+const GRID_COL_COUNT = 14
+const MIN_ROWS = 20
+const emptyCurrencies: Currency[] = []
 
 type VoucherLine = {
   id: string
@@ -30,7 +32,7 @@ type VoucherLine = {
   description: string
   ty: 'D' | 'C'
   amount: string
-  currency: (typeof currencies)[number]
+  currency: string
   rate: string
   vatPercent: string
   chqNo: string
@@ -42,16 +44,19 @@ type VoucherLine = {
 }
 
 const headerFieldClass =
-  'h-8 min-w-0 border border-field bg-surface px-2.5 text-size text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20'
+  'h-8 min-w-0 rounded-md border border-accent bg-surface px-2.5 text-size text-ink shadow-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-60'
+const headerSelectClass = `${headerFieldClass} w-full appearance-none pr-7`
 const cellClass =
-  'h-10 w-full min-w-0 bg-transparent px-2.5 text-size outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-accent disabled:cursor-not-allowed'
+  'h-7 w-full min-w-0 bg-transparent px-2 text-size leading-none outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-accent disabled:cursor-not-allowed'
+const selectCellClass =
+  'mx-1 h-6 w-[calc(100%-0.5rem)] appearance-none rounded-md border border-accent/40 bg-surface px-1.5 pr-6 text-center text-size leading-none outline-none transition-colors hover:border-accent/70 focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed'
 const lockedCellClass = `${cellClass} cursor-default text-ink-soft`
 const actionButtonClass =
-  'min-w-20 border px-4 py-1.5 text-size font-semibold whitespace-nowrap transition-colors disabled:opacity-50'
-const thClass = 'border-l border-line px-2.5 py-2.5 font-semibold whitespace-nowrap'
+  'h-7 min-w-16 border px-2.5 text-size font-semibold whitespace-nowrap transition-colors disabled:opacity-50'
+const thClass = 'border-l border-line px-2 py-1 font-semibold whitespace-nowrap'
 const tdClass = 'border-l border-line'
-const computedClass = `${tdClass} bg-soft/40 px-2.5 text-right tabular-nums`
-const checkboxClass = 'size-4 cursor-pointer align-middle accent-accent disabled:cursor-not-allowed'
+const computedClass = `${tdClass} h-7 bg-soft/40 px-2 text-right align-middle tabular-nums`
+const checkboxClass = 'size-3.5 cursor-pointer align-middle accent-accent disabled:cursor-not-allowed'
 const gridCellProps = (row: number, col: number, disabled = false) => ({
   disabled,
   'data-grid-cell': 'true',
@@ -75,7 +80,15 @@ function formatAmount(value: number) {
   return value.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function createLine(index: number, enabled = false): VoucherLine {
+function preferredCurrency(currencies: Currency[]) {
+  return currencies.find((item) => item.currency === 'AED') ?? currencies[0]
+}
+
+function currencyRate(currencies: Currency[], code: string) {
+  return currencies.find((item) => item.currency === code)?.rate ?? ''
+}
+
+function createLine(index: number, enabled = false, currency?: Currency): VoucherLine {
   return {
     id: `line-${index}-${crypto.randomUUID()}`,
     enabled,
@@ -86,8 +99,8 @@ function createLine(index: number, enabled = false): VoucherLine {
     description: '',
     ty: 'D',
     amount: '',
-    currency: 'AED',
-    rate: '1',
+    currency: currency?.currency ?? '',
+    rate: currency?.rate ?? '',
     vatPercent: '0',
     chqNo: '',
     chqDate: '',
@@ -98,8 +111,8 @@ function createLine(index: number, enabled = false): VoucherLine {
   }
 }
 
-function createLines() {
-  return Array.from({ length: MIN_ROWS }, (_, index) => createLine(index))
+function createLines(currency?: Currency) {
+  return Array.from({ length: MIN_ROWS }, (_, index) => createLine(index, false, currency))
 }
 
 function lineFigures(line: VoucherLine) {
@@ -160,7 +173,14 @@ const JournalVoucherEntry = () => {
   const [repeatDesc, setRepeatDesc] = useState(false)
 
   const { data, error, isPending: typesLoading } = useVoucherTypes(voucherTypePage, voucherTypeLimit)
+  const {
+    data: currencyData,
+    error: currencyError,
+    isPending: currenciesLoading,
+  } = useCurrencies()
   const voucherTypes = data?.data ?? []
+  const currencies = currencyData?.data ?? emptyCurrencies
+  const defaultCurrency = preferredCurrency(currencies)
 
   const selectedVoucherType = voucherTypes.some((type) => type.value === voucherType)
     ? voucherType
@@ -213,6 +233,27 @@ const JournalVoucherEntry = () => {
   }, [error])
 
   useEffect(() => {
+    if (!currencyError) return
+    toast.error(apiErrorMessage(currencyError, 'Could not load currencies.'))
+  }, [currencyError])
+
+  useEffect(() => {
+    if (!defaultCurrency) return
+    setLines((current) => {
+      let changed = false
+      const next = current.map((line) => {
+        const match = currencies.find((item) => item.currency === line.currency)
+        const currency = match?.currency ?? defaultCurrency.currency
+        const rate = match?.rate ?? defaultCurrency.rate
+        if (line.currency === currency && line.rate === rate) return line
+        changed = true
+        return { ...line, currency, rate }
+      })
+      return changed ? next : current
+    })
+  }, [currencies, defaultCurrency])
+
+  useEffect(() => {
     if (!ledgerState.confirmedPick) return
     dispatch(clearLedgerPick())
   }, [dispatch, ledgerState.confirmedPick])
@@ -239,12 +280,22 @@ const JournalVoucherEntry = () => {
   }
 
   const deleteSelected = () => {
+    if (selectedIds.length === 0) return
     setLines((current) => {
       const remaining = current.filter((line) => !selectedIds.includes(line.id))
-      while (remaining.length < MIN_ROWS) remaining.push(createLine(remaining.length))
+      while (remaining.length < MIN_ROWS) remaining.push(createLine(remaining.length, false, defaultCurrency))
       return remaining
     })
     setSelectedIds([])
+  }
+
+  const isEditingField = (target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement)) return false
+    if (target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) return true
+    if (target instanceof HTMLInputElement) {
+      return target.type !== 'checkbox' && target.type !== 'button' && !target.readOnly
+    }
+    return false
   }
 
   const pickAccount = (lineId: string) => {
@@ -271,7 +322,7 @@ const JournalVoucherEntry = () => {
     const nextIndex = lastIndex + 1
     pendingFocusRow.current = nextIndex
     setLines((current) => {
-      const next = { ...(current[nextIndex] ?? createLine(nextIndex)), enabled: true }
+      const next = { ...(current[nextIndex] ?? createLine(nextIndex, false, defaultCurrency)), enabled: true }
       if (repeatAmount && last) next.amount = last.amount
       if (repeatDesc && last) {
         next.description = last.description
@@ -332,7 +383,7 @@ const JournalVoucherEntry = () => {
     gridRef.current?.scrollTo(0, 0)
     setVoucherType('')
     setVoucherDate(todayIsoDate())
-    setLines(createLines())
+    setLines(createLines(defaultCurrency))
     setSelectedIds([])
     setSetupBill(false)
     setRepeatAmount(false)
@@ -344,6 +395,10 @@ const JournalVoucherEntry = () => {
     const usedLines = lines.filter(lineHasValue)
     if (!selectedVoucherType) {
       toast.error('Select a voucher type.')
+      return
+    }
+    if (currencies.length === 0) {
+      toast.error('Currencies are not available.')
       return
     }
     if (!voucherNo.trim()) {
@@ -374,6 +429,11 @@ const JournalVoucherEntry = () => {
         noValidate
         onSubmit={handleSave}
         onKeyDown={(event) => {
+          if (event.key === 'Backspace' && selectedIds.length > 0 && !isEditingField(event.target)) {
+            event.preventDefault()
+            deleteSelected()
+            return
+          }
           if (event.key !== 'Enter') return
           const target = event.target as HTMLElement
           if (target.tagName === 'BUTTON' || target.tagName === 'TEXTAREA') return
@@ -384,25 +444,28 @@ const JournalVoucherEntry = () => {
         <div className="grid shrink-0 grid-cols-1 items-center gap-x-4 gap-y-2 border-b border-line bg-soft px-4 py-3 text-ink sm:grid-cols-[1fr_auto_1fr]">
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 sm:flex-nowrap">
             <label className="flex min-w-0 items-center gap-1.5">
-              <span className="shrink-0 text-size font-semibold tracking-wide text-label uppercase">Type</span>
-              <select
-                value={selectedVoucherType}
-                onChange={(event) => setVoucherType(event.target.value)}
-                className={`${headerFieldClass} min-w-[8.5rem] font-semibold`}
-                disabled={typesLoading || voucherTypes.length === 0}
-                aria-label="Voucher type"
-              >
-                {typesLoading && <option value="">Loading…</option>}
-                {!typesLoading && voucherTypes.length === 0 && <option value="">No types</option>}
-                {voucherTypes.map((type) => (
-                  <option key={type.uuid} value={type.value}>
-                    {type.value}
-                  </option>
-                ))}
-              </select>
+              <span className="shrink-0 text-size font-semibold tracking-wide text-label">Type</span>
+              <span className="relative min-w-[8.5rem]">
+                <select
+                  value={selectedVoucherType}
+                  onChange={(event) => setVoucherType(event.target.value)}
+                  className={`${headerSelectClass} font-semibold`}
+                  disabled={typesLoading || voucherTypes.length === 0}
+                  aria-label="Voucher type"
+                >
+                  {typesLoading && <option value="">Loading…</option>}
+                  {!typesLoading && voucherTypes.length === 0 && <option value="">No types</option>}
+                  {voucherTypes.map((type) => (
+                    <option key={type.uuid} value={type.value}>
+                      {type.value}
+                    </option>
+                  ))}
+                </select>
+                <SelectChevron />
+              </span>
             </label>
             <label className="flex items-center gap-1.5">
-              <span className="shrink-0 text-size font-semibold tracking-wide text-label uppercase">No</span>
+              <span className="shrink-0 text-size font-semibold tracking-wide text-label">No</span>
               <input
                 value={voucherNo}
                 readOnly
@@ -415,7 +478,7 @@ const JournalVoucherEntry = () => {
             Journal Voucher Entry
           </h1>
           <label className="flex items-center gap-1.5 sm:justify-self-end">
-            <span className="shrink-0 text-size font-semibold tracking-wide text-label uppercase">Date</span>
+            <span className="shrink-0 text-size font-semibold tracking-wide text-label">Date</span>
             <input
               type="date"
               value={voucherDate}
@@ -426,7 +489,7 @@ const JournalVoucherEntry = () => {
           </label>
         </div>
 
-        <div className="flex min-h-40 flex-1 basis-0 flex-col bg-stripe/40 p-3 sm:min-h-36 sm:p-4">
+        <div className="flex min-h-40 flex-1 basis-0 flex-col bg-stripe/40 p-2 sm:min-h-36 sm:p-2.5">
           <div
             ref={gridRef}
             className="max-h-full min-h-0 overflow-auto border border-field bg-surface"
@@ -435,7 +498,7 @@ const JournalVoucherEntry = () => {
             <table className="w-full min-w-[1680px] border-collapse text-left text-size">
               <thead className="sticky top-0 z-10 border-b border-line bg-stripe text-label">
                 <tr>
-                  <th className="w-11 px-2.5 py-2.5 text-center">
+                  <th className="w-10 px-2 py-1 text-center">
                     <input
                       type="checkbox"
                       className={checkboxClass}
@@ -448,14 +511,14 @@ const JournalVoucherEntry = () => {
                       aria-label="Select all rows"
                     />
                   </th>
-                  <th className={`${thClass} w-12 text-center`}>S.No</th>
+                  <th className={`${thClass} w-10 text-center`}>S.No</th>
                   <th className={thClass}>Account</th>
                   <th className={thClass}>Account Name</th>
                   <th className={thClass}>Reference</th>
                   <th className={thClass}>Description</th>
                   <th className={`${thClass} text-center`}>Cr/Dr</th>
                   <th className={`${thClass} text-right`}>Amount</th>
-                  <th className={thClass}>Currency</th>
+                  <th className={thClass}>CUR</th>
                   <th className={`${thClass} text-right`}>Rate</th>
                   <th className={`${thClass} text-right`}>FC Amount</th>
                   <th className={`${thClass} text-right`}>VAT %</th>
@@ -464,7 +527,7 @@ const JournalVoucherEntry = () => {
                   <th className={thClass}>Chq No</th>
                   <th className={thClass}>Chq Date</th>
                   <th className={thClass}>Bank</th>
-                  <th className={thClass}>Pdc Acc</th>
+                  <th className={thClass}>PDC Acc</th>
                   <th className={thClass}>Job Code</th>
                   <th className={thClass}>TRN</th>
                 </tr>
@@ -489,7 +552,7 @@ const JournalVoucherEntry = () => {
                               : 'bg-stripe/50'
                       }`}
                     >
-                      <td className="px-2.5 text-center">
+                      <td className="h-7 px-2 text-center align-middle">
                         <input
                           type="checkbox"
                           className={checkboxClass}
@@ -499,7 +562,7 @@ const JournalVoucherEntry = () => {
                           aria-label={`Select row ${index + 1}`}
                         />
                       </td>
-                      <td className={`${tdClass} w-12 px-2.5 text-center tabular-nums`}>{index + 1}</td>
+                      <td className={`${tdClass} h-7 w-10 px-2 text-center align-middle tabular-nums`}>{index + 1}</td>
                       <td className={`${tdClass} min-w-[10rem] ${line.accountLocked ? 'bg-soft/40' : ''}`}>
                         <div className="flex items-center pr-1.5">
                           <input
@@ -512,7 +575,7 @@ const JournalVoucherEntry = () => {
                           />
                           <button
                             type="button"
-                            className="h-7 w-7 shrink-0 border border-field text-size font-semibold text-accent enabled:hover:bg-hover"
+                            className="h-5 w-5 shrink-0 border border-field text-size font-semibold leading-none text-accent enabled:hover:bg-hover"
                             aria-label={`Pick account for line ${index + 1}`}
                             disabled={disabled}
                             onClick={() => pickAccount(line.id)}
@@ -549,11 +612,11 @@ const JournalVoucherEntry = () => {
                           {...cell(3)}
                         />
                       </td>
-                      <td className={`${tdClass} min-w-[5.75rem] p-1`}>
+                      <td className={`${tdClass} min-w-[5.75rem] p-0`}>
                         <button
                           type="button"
                           onClick={() => updateLine(line.id, { ty: line.ty === 'D' ? 'C' : 'D' })}
-                          className={`flex h-8 w-full items-center justify-between gap-1.5 px-2 text-size font-bold outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                          className={`flex h-7 w-full items-center justify-between gap-1 px-2 text-size font-bold leading-none outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                             line.ty === 'D'
                               ? 'bg-soft text-accent-ink enabled:hover:bg-hover'
                               : 'bg-danger-soft text-danger-ink enabled:hover:bg-danger-soft'
@@ -563,7 +626,7 @@ const JournalVoucherEntry = () => {
                           {...cell(4)}
                         >
                           <span>{line.ty}</span>
-                          <svg viewBox="0 0 20 20" fill="currentColor" className="size-4 shrink-0" aria-hidden="true">
+                          <svg viewBox="0 0 20 20" fill="currentColor" className="size-3.5 shrink-0" aria-hidden="true">
                             <path
                               fillRule="evenodd"
                               d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z"
@@ -585,33 +648,31 @@ const JournalVoucherEntry = () => {
                         />
                       </td>
                       <td className={`${tdClass} min-w-[7rem]`}>
-                        <select
-                          value={line.currency}
-                          onChange={(event) =>
-                            updateLine(line.id, { currency: event.target.value as (typeof currencies)[number] })
-                          }
-                          className={`${cellClass} text-center`}
-                          aria-label={`Currency ${index + 1}`}
-                          {...cell(6)}
-                        >
-                          {currencies.map((currency) => (
-                            <option key={currency} value={currency}>
-                              {currency}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="relative flex h-7 items-center">
+                          <select
+                            value={line.currency}
+                            onChange={(event) => {
+                              const currency = event.target.value
+                              updateLine(line.id, { currency, rate: currencyRate(currencies, currency) })
+                            }}
+                            className={selectCellClass}
+                            aria-label={`Currency ${index + 1}`}
+                            {...cell(6)}
+                            disabled={disabled || currenciesLoading || currencies.length === 0}
+                          >
+                            {currenciesLoading && <option value="">Loading…</option>}
+                            {!currenciesLoading && currencies.length === 0 && <option value="">No currencies</option>}
+                            {currencies.map((item) => (
+                              <option key={item.uuid} value={item.currency}>
+                                {item.currency}
+                              </option>
+                            ))}
+                          </select>
+                          <SelectChevron className="right-2" />
+                        </div>
                       </td>
-                      <td className={`${tdClass} min-w-[6rem]`}>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.0001"
-                          value={line.rate}
-                          onChange={(event) => updateLine(line.id, { rate: event.target.value })}
-                          className={`${cellClass} text-right tabular-nums`}
-                          aria-label={`Rate ${index + 1}`}
-                          {...cell(7)}
-                        />
+                      <td className={`${computedClass} min-w-[6rem]`} aria-label={`Rate ${index + 1}`}>
+                        {line.rate}
                       </td>
                       <td className={`${computedClass} min-w-[7rem]`}>
                         {filled && line.amount ? formatAmount(figures.fcAmount) : ''}
@@ -625,7 +686,7 @@ const JournalVoucherEntry = () => {
                           onChange={(event) => updateLine(line.id, { vatPercent: event.target.value })}
                           className={`${cellClass} text-right tabular-nums`}
                           aria-label={`VAT percent ${index + 1}`}
-                          {...cell(8)}
+                          {...cell(7)}
                         />
                       </td>
                       <td className={`${computedClass} min-w-[7rem] font-semibold`}>
@@ -640,7 +701,7 @@ const JournalVoucherEntry = () => {
                           onChange={(event) => updateLine(line.id, { chqNo: event.target.value })}
                           className={cellClass}
                           aria-label={`Cheque number ${index + 1}`}
-                          {...cell(9)}
+                          {...cell(8)}
                         />
                       </td>
                       <td className={`${tdClass} min-w-[9.5rem]`}>
@@ -650,7 +711,7 @@ const JournalVoucherEntry = () => {
                           onChange={(event) => updateLine(line.id, { chqDate: event.target.value })}
                           className={cellClass}
                           aria-label={`Cheque date ${index + 1}`}
-                          {...cell(10)}
+                          {...cell(9)}
                         />
                       </td>
                       <td className={`${tdClass} min-w-[8rem]`}>
@@ -659,7 +720,7 @@ const JournalVoucherEntry = () => {
                           onChange={(event) => updateLine(line.id, { bank: event.target.value })}
                           className={cellClass}
                           aria-label={`Bank ${index + 1}`}
-                          {...cell(11)}
+                          {...cell(10)}
                         />
                       </td>
                       <td className={`${tdClass} min-w-[7rem]`}>
@@ -668,7 +729,7 @@ const JournalVoucherEntry = () => {
                           onChange={(event) => updateLine(line.id, { pdcAcc: event.target.value })}
                           className={cellClass}
                           aria-label={`PDC account ${index + 1}`}
-                          {...cell(12)}
+                          {...cell(11)}
                         />
                       </td>
                       <td className={`${tdClass} min-w-[7rem]`}>
@@ -677,7 +738,7 @@ const JournalVoucherEntry = () => {
                           onChange={(event) => updateLine(line.id, { jobCode: event.target.value })}
                           className={cellClass}
                           aria-label={`Job code ${index + 1}`}
-                          {...cell(13)}
+                          {...cell(12)}
                         />
                       </td>
                       <td className={`${tdClass} min-w-[6.5rem]`}>
@@ -686,7 +747,7 @@ const JournalVoucherEntry = () => {
                           onChange={(event) => updateLine(line.id, { trn: event.target.value })}
                           className={cellClass}
                           aria-label={`TRN ${index + 1}`}
-                          {...cell(14)}
+                          {...cell(13)}
                         />
                       </td>
                     </tr>
@@ -700,20 +761,20 @@ const JournalVoucherEntry = () => {
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-3 border-t border-line px-4 py-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <div className="flex items-center gap-2">
-              <span className="bg-soft px-2.5 py-1 text-size font-semibold text-accent-ink">Total debit</span>
+        <div className="flex shrink-0 flex-col gap-1.5 border-t border-line px-3 py-1.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="flex items-center gap-1.5">
+              <span className="bg-soft px-2 py-0.5 text-size font-semibold text-accent-ink">Total debit</span>
               <span className="min-w-16 text-size font-semibold text-accent tabular-nums">{formatAmount(totals.debit)}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="bg-danger-soft px-2.5 py-1 text-size font-semibold text-danger-ink">Total credit</span>
+            <div className="flex items-center gap-1.5">
+              <span className="bg-danger-soft px-2 py-0.5 text-size font-semibold text-danger-ink">Total credit</span>
               <span className="min-w-16 text-size font-semibold text-danger tabular-nums">
                 {formatAmount(totals.credit)}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="bg-stripe px-2.5 py-1 text-size font-semibold text-label">Diff</span>
+            <div className="flex items-center gap-1.5">
+              <span className="bg-stripe px-2 py-0.5 text-size font-semibold text-label">Diff</span>
               <span
                 className={`min-w-12 text-size font-semibold tabular-nums ${difference === 0 ? 'text-ink' : 'text-danger'}`}
               >
@@ -721,8 +782,8 @@ const JournalVoucherEntry = () => {
               </span>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <label className="flex items-center gap-2 text-size">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <label className="flex items-center gap-1.5 text-size">
               <input
                 type="checkbox"
                 checked={setupBill}
@@ -731,7 +792,7 @@ const JournalVoucherEntry = () => {
               />
               Setup Bill
             </label>
-            <label className="flex items-center gap-2 text-size">
+            <label className="flex items-center gap-1.5 text-size">
               <input
                 type="checkbox"
                 checked={repeatAmount}
@@ -740,7 +801,7 @@ const JournalVoucherEntry = () => {
               />
               Repeat Amount
             </label>
-            <label className="flex items-center gap-2 text-size">
+            <label className="flex items-center gap-1.5 text-size">
               <input
                 type="checkbox"
                 checked={repeatDesc}
@@ -750,7 +811,9 @@ const JournalVoucherEntry = () => {
               Repeat Desc
             </label>
           </div>
-          <div className="flex items-center gap-2 lg:ml-auto">
+          <div className="flex flex-wrap items-center gap-1.5 lg:ml-auto">
+            {/* Keep the Delete button in code. Hide it for now; selected rows delete with Backspace. */}
+            {/*
             <button
               type="button"
               className={`${actionButtonClass} border-danger bg-danger text-white enabled:hover:border-danger-hover enabled:hover:bg-danger-hover`}
@@ -759,6 +822,7 @@ const JournalVoucherEntry = () => {
             >
               Delete{selectedIds.length > 0 ? ` (${selectedIds.length})` : ''}
             </button>
+            */}
             <button
               type="button"
               className={`${actionButtonClass} border-field bg-soft text-accent-ink hover:bg-hover`}
@@ -766,11 +830,24 @@ const JournalVoucherEntry = () => {
             >
               Add
             </button>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line bg-stripe px-4 py-3">
-          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              className={`${actionButtonClass} border-field bg-surface text-accent hover:bg-hover`}
+            >
+              Copy Entry
+            </button>
+            <button
+              type="button"
+              className={`${actionButtonClass} border-field bg-surface text-accent hover:bg-hover`}
+            >
+              Reverse Entry
+            </button>
+            <button
+              type="button"
+              className={`${actionButtonClass} border-field bg-surface text-accent hover:bg-hover`}
+            >
+              Print
+            </button>
             <button
               type="button"
               className={`${actionButtonClass} border-field bg-surface text-accent hover:bg-hover`}
@@ -781,7 +858,12 @@ const JournalVoucherEntry = () => {
             <button
               type="submit"
               className={`${actionButtonClass} border-field bg-soft text-accent-ink enabled:hover:bg-hover`}
-              disabled={typesLoading || voucherTypes.length === 0}
+              disabled={
+                typesLoading ||
+                voucherTypes.length === 0 ||
+                currenciesLoading ||
+                currencies.length === 0
+              }
             >
               Save
             </button>
@@ -789,6 +871,19 @@ const JournalVoucherEntry = () => {
         </div>
       </form>
     </WindowScreen>
+  )
+}
+
+function SelectChevron({ className = 'right-2' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className={`pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-accent ${className}`}
+    >
+      <path d="M6 8l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
 

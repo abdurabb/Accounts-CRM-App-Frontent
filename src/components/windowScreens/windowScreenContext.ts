@@ -5,7 +5,10 @@ export type WindowSize = { width: number; height: number }
 export type WindowScreenManager = {
   /** Opens the window for this path, or brings it forward if it is already open. Returns false when the path is not a window. */
   openWindow: (path: string) => boolean
+  minimizeWindows: () => void
   hasOpenWindows: boolean
+  /** Increments when a window is opened or restored, so the menu can close. */
+  windowFocusId: number
 }
 
 export type WindowScreenControls = {

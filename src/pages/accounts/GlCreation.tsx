@@ -212,7 +212,7 @@ const GlCreation = () => {
         )}
       </div>
 
-      <div className="mt-4 grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(16rem,0.72fr)_minmax(0,1.28fr)]">
         <GroupLevelPanel
           key={`group-${selectedGroup?.uuid ?? 'none'}`}
           group={selectedGroup}
@@ -386,7 +386,7 @@ function GroupLevelPanel({
   }
 
   return (
-    <section className="flex min-h-[22rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface font-sans text-size">
+    <section className="flex min-h-[22rem] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface font-sans text-size">
       <div className="flex flex-col gap-3 border-b border-line bg-soft px-4 py-2.5 text-ink sm:flex-row sm:items-center">
         <div className="min-w-0">
           <p className="text-size font-semibold">Group Level</p>
@@ -457,7 +457,7 @@ function GroupLevelPanel({
 
       {group && rows.length > 0 && (
         <div ref={listRef} className="max-h-[min(32rem,calc(100svh-18rem))] min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[32rem] text-left text-size">
+          <table className="w-full min-w-[18rem] text-left text-size">
             <thead className="sticky top-0 border-b border-line bg-stripe text-size text-label">
               <tr>
                 {canManage && (
@@ -471,10 +471,9 @@ function GroupLevelPanel({
                     />
                   </th>
                 )}
-                <th className="px-3 py-2 font-semibold whitespace-nowrap">TYPE</th>
-                <th className="px-3 py-2 font-semibold">DESCRIPTION</th>
-                {/* <th className="px-3 py-2 font-semibold whitespace-nowrap">NATURE</th> */}
-                <th className="px-3 py-2 font-semibold whitespace-nowrap">UNDER</th>
+                <th className="px-3 py-2 font-semibold whitespace-nowrap">Type</th>
+                <th className="px-3 py-2 font-semibold">Description</th>
+                {/* <th className="px-3 py-2 font-semibold whitespace-nowrap">Nature</th> */}
                 {canManage && <th className="px-3 py-2 font-semibold whitespace-nowrap">Actions</th>}
               </tr>
             </thead>
@@ -490,7 +489,7 @@ function GroupLevelPanel({
                     onClick={() => onSelectSubGroup(row)}
                   >
                     {canManage && (
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 align-middle">
                         <input
                           type="checkbox"
                           checked={visibleChecked.includes(row.uuid)}
@@ -501,39 +500,40 @@ function GroupLevelPanel({
                         />
                       </td>
                     )}
-                    <td className="px-3 py-2 font-semibold whitespace-nowrap">{row.ACGCODE}</td>
-                    <td className="px-3 py-2">{row.name}</td>
-                    {/* <td className="px-3 py-2 whitespace-nowrap text-muted">
+                    <td className="px-3 py-2 align-middle font-semibold whitespace-nowrap">{row.ACGCODE}</td>
+                    <td className="max-w-0 truncate px-3 py-2 align-middle" title={row.name}>
+                      {row.name}
+                    </td>
+                    {/* <td className="px-3 py-2 align-middle whitespace-nowrap text-muted">
                       {group.ACGCODE}.{group.name}
                     </td> */}
-                    <td className="px-3 py-2 text-muted">—</td>
                     {canManage && (
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-1">
+                      <td className="px-3 py-2 align-middle">
+                        <div className="flex items-center gap-0.5">
                           <button
                             type="button"
                             aria-label={`Edit ${row.name}`}
                             title="Edit"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-accent hover:bg-hover"
+                            className="flex h-5 w-5 items-center justify-center rounded-md text-accent hover:bg-hover"
                             onClick={(event) => {
                               event.stopPropagation()
                               onSelectSubGroup(row)
                               setEditing(row)
                             }}
                           >
-                            <PencilIcon />
+                            <PencilIcon className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             aria-label={`Delete ${row.name}`}
                             title="Delete"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg text-danger hover:bg-danger-soft"
+                            className="flex h-5 w-5 items-center justify-center rounded-md text-danger hover:bg-danger-soft"
                             onClick={(event) => {
                               event.stopPropagation()
                               setRemoving([row])
                             }}
                           >
-                            <TrashIcon />
+                            <TrashIcon className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </td>
@@ -722,7 +722,7 @@ function LedgerLevelPanel({
   }
 
   return (
-    <section className="flex min-h-[22rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface font-sans text-size">
+    <section className="flex min-h-[22rem] min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface font-sans text-size">
       <div className="flex flex-col gap-3 border-b border-line bg-soft px-4 py-2.5 text-ink sm:flex-row sm:items-center">
         <div className="min-w-0">
           <p className="text-size font-semibold">Ledger Level</p>
@@ -795,7 +795,7 @@ function LedgerLevelPanel({
 
       {subGroup && rows.length > 0 && (
         <div ref={listRef} className="max-h-[min(32rem,calc(100svh-18rem))] min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[32rem] text-left text-size">
+          <table className="w-full min-w-[24rem] text-left text-size">
             <thead className="sticky top-0 border-b border-line bg-stripe text-size text-label">
               <tr>
                 {canManage && (
@@ -809,9 +809,9 @@ function LedgerLevelPanel({
                     />
                   </th>
                 )}
-                <th className="px-3 py-2 font-semibold whitespace-nowrap">TYPE</th>
-                <th className="px-3 py-2 font-semibold">DESCRIPTION</th>
-                <th className="px-3 py-2 font-semibold whitespace-nowrap">UNDER</th>
+                <th className="px-3 py-2 font-semibold whitespace-nowrap">Type</th>
+                <th className="px-3 py-2 font-semibold">Description</th>
+                <th className="px-3 py-2 font-semibold whitespace-nowrap">Under</th>
                 {canManage && <th className="px-3 py-2 font-semibold whitespace-nowrap">Actions</th>}
               </tr>
             </thead>
@@ -824,7 +824,7 @@ function LedgerLevelPanel({
                   } hover:bg-hover`}
                 >
                   {canManage && (
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-2 align-middle">
                       <input
                         type="checkbox"
                         checked={visibleChecked.includes(row.uuid)}
@@ -834,29 +834,33 @@ function LedgerLevelPanel({
                       />
                     </td>
                   )}
-                  <td className="px-3 py-2 font-semibold whitespace-nowrap">{row.ACGCODE}</td>
-                  <td className="px-3 py-2">{row.name}</td>
-                  <td className="px-3 py-2 text-muted">{subGroup.name}</td>
+                  <td className="px-3 py-2 align-middle font-semibold whitespace-nowrap">{row.ACGCODE}</td>
+                  <td className="max-w-0 truncate px-3 py-2 align-middle" title={row.name}>
+                    {row.name}
+                  </td>
+                  <td className="max-w-0 truncate px-3 py-2 align-middle text-muted" title={subGroup.name}>
+                    {subGroup.name}
+                  </td>
                   {canManage && (
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-1">
+                    <td className="px-3 py-2 align-middle">
+                      <div className="flex items-center gap-0.5">
                         <button
                           type="button"
                           aria-label={`Edit ${row.name}`}
                           title="Edit"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-accent hover:bg-hover"
+                          className="flex h-5 w-5 items-center justify-center rounded-md text-accent hover:bg-hover"
                           onClick={() => setEditing(row)}
                         >
-                          <PencilIcon />
+                          <PencilIcon className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           aria-label={`Delete ${row.name}`}
                           title="Delete"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-danger hover:bg-danger-soft"
+                          className="flex h-5 w-5 items-center justify-center rounded-md text-danger hover:bg-danger-soft"
                           onClick={() => setRemoving([row])}
                         >
-                          <TrashIcon />
+                          <TrashIcon className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>

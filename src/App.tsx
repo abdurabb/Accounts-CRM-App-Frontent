@@ -38,7 +38,7 @@ function App() {
                 <Route path="/employees" element={<Employees />} />
                 <Route path="/employees/:uuid" element={<EmployeeDetails />} />
               </Route>
-              {/* WindowScreenProvider opens these screens and returns to the previous page. */}
+              {/* These paths open a window. The provider keeps this URL and restores the page behind it. */}
               {windowScreens.map((screen) => (
                 <Route key={screen.path} element={<LoggedInRoute roles={screen.roles} />}>
                   <Route path={screen.path} element={null} />

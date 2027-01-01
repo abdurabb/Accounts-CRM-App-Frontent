@@ -55,6 +55,11 @@ export function minimizeWindow(windows: OpenWindow[], path: string) {
   return patch(windows, path, { minimized: true })
 }
 
+export function minimizeAllWindows(windows: OpenWindow[]) {
+  if (windows.every((item) => item.minimized)) return windows
+  return windows.map((item) => (item.minimized ? item : { ...item, minimized: true }))
+}
+
 export function toggleMaximizeWindow(windows: OpenWindow[], path: string) {
   return windows.map((item) => (item.screen.path === path ? { ...item, maximized: !item.maximized } : item))
 }

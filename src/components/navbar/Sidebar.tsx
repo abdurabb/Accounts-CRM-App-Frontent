@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { selectAuth } from '../../redux/auth/authSlice'
 import { useAppSelector } from '../../redux/hooks'
@@ -21,7 +21,7 @@ type SidebarProps = {
 const Sidebar = (_props: SidebarProps) => {
   const { pathname, key: locationKey } = useLocation()
   const role = useAppSelector(selectAuth).role
-  const { hasOpenWindows } = useWindowScreenManager()
+  const { hasOpenWindows, minimizeWindows, windowFocusId } = useWindowScreenManager()
   const visibleMenus = menus.filter((menu) => canSeeMenu(menu, role))
   const [openedMenu, setOpenedMenu] = useState<{ id: string; locationKey: string } | null>(null)
   // Tied to one navigation entry, so any navigation closes the menu, even to the current page.
@@ -44,8 +44,15 @@ const Sidebar = (_props: SidebarProps) => {
     return () => document.body.classList.remove('app-bottom-nav')
   }, [])
 
+  // Restoring a window should show it, so close the menu that would cover it.
+  useEffect(() => {
+    if (windowFocusId > 0) setOpenedMenu(null)
+  }, [windowFocusId])
+
   const openGroup = (menu: GroupMenu) => {
-    setOpenMenuId(openMenuId === menu.id ? null : menu.id)
+    const opening = openMenuId !== menu.id
+    if (opening) minimizeWindows()
+    setOpenMenuId(opening ? menu.id : null)
   }
 
   return (
@@ -126,7 +133,18 @@ function MenuPage({ menu, role, pathname, onNavigate }: MenuPageProps) {
 
   return (
     <section className="mx-auto w-full px-4 pt-6 pb-8 sm:px-6 lg:px-8">
-      <h1 className="text-heading font-normal tracking-[0.08em] uppercase">{menu.label}</h1>
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="text-heading font-normal tracking-[0.08em] uppercase">{menu.label}</h1>
+        <button
+          type="button"
+          aria-label={`Close ${menu.label}`}
+          title="Close"
+          onClick={onNavigate}
+          className="flex size-9 shrink-0 items-center justify-center border border-line bg-surface text-ink hover:bg-hover"
+        >
+          <CloseIcon />
+        </button>
+      </div>
 
       {sections.length === 0 ? (
         <p className="mt-6 text-size text-muted">No options in this menu yet.</p>
@@ -185,6 +203,14 @@ function MenuItemLink({
       <ItemIcon name={item.icon} />
       <span>{item.label}</span>
     </NavLink>
+  )
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
   )
 }
 

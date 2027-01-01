@@ -41,6 +41,17 @@
 }
 
 @layer base {
+  input[type='number'].no-spinner {
+    appearance: textfield;
+  }
+
+  input[type='number'].no-spinner::-webkit-inner-spin-button,
+  input[type='number'].no-spinner::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+  }
+
   a[href],
   button:not(:disabled),
   summary,

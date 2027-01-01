@@ -40,10 +40,10 @@ const childListPath = (
   limit: number,
 ) => {
   const params = new URLSearchParams({
-    parentUuid,
     page: String(page),
     limit: String(limit),
   });
+  if (parentUuid) params.set("parentUuid", parentUuid);
   if (search) params.set("search", search);
   return `${path}?${params.toString()}`;
 };
@@ -108,6 +108,7 @@ export const useAcSubGroupPages = (
   search: string,
   pageCount: number,
   limit: number,
+  enabled = Boolean(parentUuid),
 ) => {
   return useQueries({
     queries: Array.from({ length: pageCount }, (_, index) => {
@@ -118,7 +119,7 @@ export const useAcSubGroupPages = (
           apiService.get<AcSubGroupListResponse>(
             childListPath("/ac-groups/sub-groups", parentUuid, search, page, limit),
           ),
-        enabled: Boolean(parentUuid),
+        enabled,
       };
     }),
     combine: (results) => {
@@ -144,6 +145,7 @@ export const useAcGrandSubGroupPages = (
   search: string,
   pageCount: number,
   limit: number,
+  enabled = Boolean(parentUuid),
 ) => {
   return useQueries({
     queries: Array.from({ length: pageCount }, (_, index) => {
@@ -154,7 +156,7 @@ export const useAcGrandSubGroupPages = (
           apiService.get<AcGrandSubGroupListResponse>(
             childListPath("/ac-groups/grand-sub-groups", parentUuid, search, page, limit),
           ),
-        enabled: Boolean(parentUuid),
+        enabled,
       };
     }),
     combine: (results) => {

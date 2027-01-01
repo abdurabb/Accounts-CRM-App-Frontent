@@ -1,21 +1,13 @@
-export type LedgerCategory = {
-  id: string
-  name: string
-}
-
 export type Ledger = {
+  uuid: string
   id: string
   name: string
-  categoryId: string
 }
 
 export type LedgerState = {
   isOpen: boolean
-  search: string
-  selectedCategoryId: string
   selectedLedgerId: string | null
+  pickedLedger: Ledger | null
   pickLineId: string | null
   confirmedPick: boolean
-  categories: LedgerCategory[]
-  ledgers: Ledger[]
 }

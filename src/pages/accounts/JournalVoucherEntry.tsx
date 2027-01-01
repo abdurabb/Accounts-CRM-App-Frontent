@@ -9,15 +9,15 @@ import {
 import { toast } from 'react-toastify'
 import { apiErrorMessage } from '../../apis/apiError'
 import { useCurrencies } from '../../apis/currencies'
-import { useVoucherTypes } from '../../apis/vouchers'
+import { useVoucherTypePages } from '../../apis/vouchers'
 import { WindowScreen, useWindowScreen } from '../../components/windowScreens'
+import { useScrollPagination } from '../../hooks/useScrollPagination'
 import { useAppDispatch, useAppSelector } from '../../redux/hooks'
 import { clearLedgerPick, openLedgerPick, selectLedgerState } from '../../redux/ledger/ledgerSlice'
 import type { Currency } from '../../types/currencies'
 import type { VoucherType } from '../../types/vouchers'
 
-const voucherTypePage = 1
-const voucherTypeLimit = 100
+const voucherTypeLimit = 10
 const GRID_COL_COUNT = 14
 const MIN_ROWS = 20
 const emptyCurrencies: Currency[] = []
@@ -48,6 +48,7 @@ const headerFieldClass =
 const headerSelectClass = `${headerFieldClass} w-full appearance-none pr-7`
 const cellClass =
   'h-7 w-full min-w-0 bg-transparent px-2 text-size leading-none outline-none focus:bg-white focus:ring-1 focus:ring-inset focus:ring-accent disabled:cursor-not-allowed'
+const numberCellClass = `${cellClass} no-spinner text-right tabular-nums`
 const selectCellClass =
   'mx-1 h-6 w-[calc(100%-0.5rem)] appearance-none rounded-md border border-accent/40 bg-surface px-1.5 pr-6 text-center text-size leading-none outline-none transition-colors hover:border-accent/70 focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed'
 const lockedCellClass = `${cellClass} cursor-default text-ink-soft`
@@ -134,7 +135,16 @@ function lineHasValue(line: VoucherLine) {
 }
 
 function preferredVoucherType(types: VoucherType[]) {
-  return types.find((type) => type.value === 'Payment')?.value ?? types[0]?.value ?? ''
+  return (
+    types.find((type) => type.refType === 'JV' || type.value === 'Journal Voucher' || type.value === 'Payment') ??
+    types[0]
+  )
+}
+
+function voucherNumber(type?: VoucherType) {
+  if (!type) return ''
+  if (type.refType && type.refNumber) return `${type.refType}-${type.refNumber}`
+  return type.refNumber
 }
 
 function focusGridCell(root: HTMLElement, row: number, col: number) {
@@ -164,7 +174,8 @@ const JournalVoucherEntry = () => {
   const ledgerState = useAppSelector(selectLedgerState)
   const gridRef = useRef<HTMLDivElement>(null)
   const pendingFocusRow = useRef<number | null>(null)
-  const [voucherType, setVoucherType] = useState('')
+  const [voucherTypeId, setVoucherTypeId] = useState('')
+  const [voucherTypePages, setVoucherTypePages] = useState(1)
   const [voucherDate, setVoucherDate] = useState(todayIsoDate)
   const [lines, setLines] = useState(createLines)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
@@ -172,21 +183,24 @@ const JournalVoucherEntry = () => {
   const [repeatAmount, setRepeatAmount] = useState(false)
   const [repeatDesc, setRepeatDesc] = useState(false)
 
-  const { data, error, isPending: typesLoading } = useVoucherTypes(voucherTypePage, voucherTypeLimit)
+  const {
+    rows: voucherTypes,
+    error,
+    isPending: typesLoading,
+    isFetchingMore: typesLoadingMore,
+    hasMore: hasMoreVoucherTypes,
+  } = useVoucherTypePages(voucherTypePages, voucherTypeLimit)
   const {
     data: currencyData,
     error: currencyError,
     isPending: currenciesLoading,
   } = useCurrencies()
-  const voucherTypes = data?.data ?? []
   const currencies = currencyData?.data ?? emptyCurrencies
   const defaultCurrency = preferredCurrency(currencies)
 
-  const selectedVoucherType = voucherTypes.some((type) => type.value === voucherType)
-    ? voucherType
-    : preferredVoucherType(voucherTypes)
-  const voucherNo =
-    voucherTypes.find((type) => type.value === selectedVoucherType)?.refNumber ?? ''
+  const selectedVoucherType =
+    voucherTypes.find((type) => type.uuid === voucherTypeId) ?? preferredVoucherType(voucherTypes)
+  const voucherNo = voucherNumber(selectedVoucherType)
 
   const totals = useMemo(() => {
     return lines.reduce(
@@ -206,8 +220,8 @@ const JournalVoucherEntry = () => {
   const allSelected = enabledLines.length > 0 && selectedIds.length === enabledLines.length
   const someSelected = selectedIds.length > 0 && !allSelected
   const pickedLedger =
-    ledgerState.confirmedPick && ledgerState.pickLineId && ledgerState.selectedLedgerId
-      ? ledgerState.ledgers.find((item) => item.id === ledgerState.selectedLedgerId)
+    ledgerState.confirmedPick && ledgerState.pickLineId && ledgerState.pickedLedger
+      ? ledgerState.pickedLedger
       : undefined
 
   if (pickedLedger && ledgerState.pickLineId) {
@@ -381,7 +395,7 @@ const JournalVoucherEntry = () => {
   const resetForm = () => {
     pendingFocusRow.current = null
     gridRef.current?.scrollTo(0, 0)
-    setVoucherType('')
+    setVoucherTypeId('')
     setVoucherDate(todayIsoDate())
     setLines(createLines(defaultCurrency))
     setSelectedIds([])
@@ -445,24 +459,19 @@ const JournalVoucherEntry = () => {
           <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 sm:flex-nowrap">
             <label className="flex min-w-0 items-center gap-1.5">
               <span className="shrink-0 text-size font-semibold tracking-wide text-label">Type</span>
-              <span className="relative min-w-[8.5rem]">
-                <select
-                  value={selectedVoucherType}
-                  onChange={(event) => setVoucherType(event.target.value)}
-                  className={`${headerSelectClass} font-semibold`}
-                  disabled={typesLoading || voucherTypes.length === 0}
-                  aria-label="Voucher type"
-                >
-                  {typesLoading && <option value="">Loading…</option>}
-                  {!typesLoading && voucherTypes.length === 0 && <option value="">No types</option>}
-                  {voucherTypes.map((type) => (
-                    <option key={type.uuid} value={type.value}>
-                      {type.value}
-                    </option>
-                  ))}
-                </select>
-                <SelectChevron />
-              </span>
+              <VoucherTypeSelect
+                types={voucherTypes}
+                selected={selectedVoucherType}
+                loading={typesLoading}
+                loadingMore={typesLoadingMore}
+                hasMore={hasMoreVoucherTypes}
+                disabled={typesLoading || voucherTypes.length === 0}
+                onSelect={setVoucherTypeId}
+                onLoadMore={() => {
+                  if (!hasMoreVoucherTypes || typesLoadingMore) return
+                  setVoucherTypePages((current) => current + 1)
+                }}
+              />
             </label>
             <label className="flex items-center gap-1.5">
               <span className="shrink-0 text-size font-semibold tracking-wide text-label">No</span>
@@ -470,7 +479,7 @@ const JournalVoucherEntry = () => {
                 value={voucherNo}
                 readOnly
                 aria-label="Voucher number"
-                className={`${headerFieldClass} w-28 cursor-default text-center font-semibold`}
+                className={`${headerFieldClass} w-32 cursor-default text-center font-semibold`}
               />
             </label>
           </div>
@@ -642,7 +651,7 @@ const JournalVoucherEntry = () => {
                           step="0.01"
                           value={line.amount}
                           onChange={(event) => updateLine(line.id, { amount: event.target.value })}
-                          className={`${cellClass} text-right tabular-nums`}
+                          className={numberCellClass}
                           aria-label={`Amount ${index + 1}`}
                           {...cell(5)}
                         />
@@ -684,7 +693,7 @@ const JournalVoucherEntry = () => {
                           step="0.01"
                           value={line.vatPercent}
                           onChange={(event) => updateLine(line.id, { vatPercent: event.target.value })}
-                          className={`${cellClass} text-right tabular-nums`}
+                          className={numberCellClass}
                           aria-label={`VAT percent ${index + 1}`}
                           {...cell(7)}
                         />
@@ -871,6 +880,97 @@ const JournalVoucherEntry = () => {
         </div>
       </form>
     </WindowScreen>
+  )
+}
+
+function VoucherTypeSelect({
+  types,
+  selected,
+  loading,
+  loadingMore,
+  hasMore,
+  disabled,
+  onSelect,
+  onLoadMore,
+}: {
+  types: VoucherType[]
+  selected?: VoucherType
+  loading: boolean
+  loadingMore: boolean
+  hasMore: boolean
+  disabled: boolean
+  onSelect: (uuid: string) => void
+  onLoadMore: () => void
+}) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const listRef = useScrollPagination(open && hasMore && !loadingMore, onLoadMore, types.length)
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  const label = loading ? 'Loading…' : selected?.value || (types.length === 0 ? 'No types' : 'Select type')
+
+  return (
+    <div ref={rootRef} className="relative min-w-[12rem]">
+      <button
+        type="button"
+        className={`${headerSelectClass} flex items-center text-left font-semibold`}
+        disabled={disabled}
+        aria-label="Voucher type"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span className="truncate">{label}</span>
+      </button>
+      <SelectChevron />
+      {open && (
+        <div
+          ref={listRef}
+          role="listbox"
+          aria-label="Voucher types"
+          className="absolute top-full left-0 z-30 mt-1 max-h-64 w-full min-w-[14rem] overflow-auto rounded-md border border-accent bg-surface py-1 shadow-lg"
+        >
+          {types.map((type) => {
+            const active = type.uuid === selected?.uuid
+            return (
+              <button
+                key={type.uuid}
+                type="button"
+                role="option"
+                aria-selected={active}
+                className={`flex w-full items-center px-2.5 py-1.5 text-left text-size ${
+                  active ? 'bg-soft font-semibold text-accent-ink' : 'text-ink hover:bg-hover'
+                }`}
+                onClick={() => {
+                  onSelect(type.uuid)
+                  setOpen(false)
+                }}
+              >
+                {type.value}
+              </button>
+            )
+          })}
+          {(loadingMore || hasMore) && (
+            <p className="px-2.5 py-1.5 text-size text-muted">{loadingMore ? 'Loading…' : 'Scroll for more'}</p>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
